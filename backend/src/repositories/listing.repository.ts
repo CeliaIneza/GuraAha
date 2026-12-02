@@ -24,6 +24,14 @@ export interface CreateListingInput {
   ownerName?: string | null;
   ownerPhone?: string | null;
   ownershipDocumentPath?: string | null;
+  bedrooms?: number | null;
+  bathrooms?: number | null;
+  garages?: number | null;
+  features?: string[] | null;
+  videoUrl?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  mapZoom?: number | null;
   status?: string;
   isFeatured?: boolean;
   isDisabled?: boolean;
@@ -56,6 +64,14 @@ export interface UpdateListingInput {
   ownerName?: string | null;
   ownerPhone?: string | null;
   ownershipDocumentPath?: string | null;
+  bedrooms?: number | null;
+  bathrooms?: number | null;
+  garages?: number | null;
+  features?: string[] | null;
+  videoUrl?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  mapZoom?: number | null;
   status?: string;
   isFeatured?: boolean;
   isDisabled?: boolean;
@@ -108,6 +124,14 @@ const LISTING_COLUMNS = `
   owner_name,
   owner_phone,
   ownership_document_path,
+  bedrooms,
+  bathrooms,
+  garages,
+  features,
+  video_url,
+  latitude,
+  longitude,
+  map_zoom,
   status,
   is_featured,
   is_vip,
@@ -148,6 +172,14 @@ const ENRICHED_LISTING_SELECT = `
   l.owner_name,
   l.owner_phone,
   l.ownership_document_path,
+  l.bedrooms,
+  l.bathrooms,
+  l.garages,
+  l.features,
+  l.video_url,
+  l.latitude,
+  l.longitude,
+  l.map_zoom,
   l.status,
   l.is_featured,
   l.is_vip,
@@ -172,6 +204,21 @@ const ENRICHED_LISTING_SELECT = `
     ORDER BY lp.sort_order ASC, lp.created_at ASC
     LIMIT 1
   ) AS cover_photo_path,
+  COALESCE(
+    (
+      SELECT jsonb_agg(
+        jsonb_build_object(
+          'id', lp.id,
+          'file_path', lp.file_path,
+          'sort_order', lp.sort_order
+        )
+        ORDER BY lp.sort_order ASC, lp.created_at ASC
+      )
+      FROM listing_photos lp
+      WHERE lp.listing_id = l.id
+    ),
+    '[]'::jsonb
+  ) AS photos,
   (
     SELECT COUNT(*)::int
     FROM contact_unlocks cu
@@ -226,6 +273,8 @@ export class ListingRepository {
         ? new Date(Date.now() + earlyDays * 24 * 60 * 60 * 1000)
         : null;
 
+    const featuresJson = JSON.stringify(Array.isArray(input.features) ? input.features.filter(Boolean) : []);
+
     const result = await executor.query(
       `
       INSERT INTO listings (
@@ -234,6 +283,7 @@ export class ListingRepository {
         description_rw, description_en, description_fr,
         price_rwf, size_value, size_unit,
         upi_number, owner_name, owner_phone, ownership_document_path,
+        bedrooms, bathrooms, garages, features, video_url, latitude, longitude, map_zoom,
         status, is_featured, is_disabled,
         is_vip, vip_was_price_rwf, vip_discount_percent, vip_reason, vip_early_access_days,
         vip_expires_at, approved_at
@@ -243,9 +293,10 @@ export class ListingRepository {
         $12, $13, $14,
         $15, $16, $17,
         $18, $19, $20, $21,
-        $22, $23, $24,
-        $25, $26, $27, $28, $29,
-        $30, $31
+        $22, $23, $24, $25::jsonb, $26, $27, $28, $29,
+        $30, $31, $32,
+        $33, $34, $35, $36, $37,
+        $38, $39
       )
       RETURNING ${LISTING_COLUMNS}
       `,
@@ -271,6 +322,14 @@ export class ListingRepository {
         input.ownerName ?? null,
         input.ownerPhone ?? null,
         input.ownershipDocumentPath ?? null,
+        input.bedrooms ?? null,
+        input.bathrooms ?? null,
+        input.garages ?? null,
+        featuresJson,
+        input.videoUrl ?? null,
+        input.latitude ?? null,
+        input.longitude ?? null,
+        input.mapZoom ?? 15,
         status,
         Boolean(input.isFeatured),
         Boolean(input.isDisabled),
@@ -651,6 +710,19 @@ export class ListingRepository {
     const nextSubType = input.subType !== undefined ? (input.subType || nextCategory) : current.sub_type;
     const nextType = input.type !== undefined ? (input.type || nextSubType) : (input.subType || current.type);
 
+    const nextBedrooms = input.bedrooms !== undefined ? input.bedrooms : current.bedrooms;
+    const nextBathrooms = input.bathrooms !== undefined ? input.bathrooms : current.bathrooms;
+    const nextGarages = input.garages !== undefined ? input.garages : current.garages;
+    const nextFeatures =
+      input.features !== undefined
+        ? JSON.stringify(Array.isArray(input.features) ? input.features.filter(Boolean) : [])
+        : JSON.stringify(Array.isArray(current.features) ? current.features : []);
+    const nextVideoUrl =
+      input.videoUrl !== undefined ? (input.videoUrl ? input.videoUrl.trim() : null) : current.video_url;
+    const nextLat = input.latitude !== undefined ? input.latitude : current.latitude;
+    const nextLng = input.longitude !== undefined ? input.longitude : current.longitude;
+    const nextZoom = input.mapZoom !== undefined ? input.mapZoom : (current.map_zoom ?? 15);
+
     const result = await executor.query(
       `
       UPDATE listings
@@ -675,16 +747,24 @@ export class ListingRepository {
         rental_terms = $18,
         owner_name = $19,
         owner_phone = $20,
-        is_featured = $21,
-        is_disabled = $22,
-        is_vip = $23,
-        vip_was_price_rwf = $24,
-        vip_discount_percent = $25,
-        vip_reason = $26,
-        vip_early_access_days = COALESCE($27, vip_early_access_days),
-        status = $28,
+        bedrooms = $21,
+        bathrooms = $22,
+        garages = $23,
+        features = $24::jsonb,
+        video_url = $25,
+        latitude = $26,
+        longitude = $27,
+        map_zoom = $28,
+        is_featured = $29,
+        is_disabled = $30,
+        is_vip = $31,
+        vip_was_price_rwf = $32,
+        vip_discount_percent = $33,
+        vip_reason = $34,
+        vip_early_access_days = COALESCE($35, vip_early_access_days),
+        status = $36,
         updated_at = NOW()
-      WHERE id = $29
+      WHERE id = $37
       RETURNING ${LISTING_COLUMNS}
       `,
       [
@@ -708,6 +788,14 @@ export class ListingRepository {
         input.rentalTerms !== undefined ? (input.rentalTerms ? input.rentalTerms.trim() : null) : current.rental_terms,
         input.ownerName !== undefined ? (input.ownerName ? input.ownerName.trim() : null) : current.owner_name,
         input.ownerPhone !== undefined ? (input.ownerPhone ? input.ownerPhone.trim() : null) : current.owner_phone,
+        nextBedrooms ?? null,
+        nextBathrooms ?? null,
+        nextGarages ?? null,
+        nextFeatures,
+        nextVideoUrl ?? null,
+        nextLat ?? null,
+        nextLng ?? null,
+        nextZoom ?? 15,
         isFeatured,
         isDisabled,
         isVip,
@@ -718,6 +806,14 @@ export class ListingRepository {
         newStatus,
         listingId,
       ]
+    );
+    return result.rows[0] ?? null;
+  }
+
+  async setVideoUrl(listingId: string, videoUrl: string | null, executor: QueryExecutor = db) {
+    const result = await executor.query(
+      `UPDATE listings SET video_url = $1, updated_at = NOW() WHERE id = $2 RETURNING ${LISTING_COLUMNS}`,
+      [videoUrl, listingId]
     );
     return result.rows[0] ?? null;
   }

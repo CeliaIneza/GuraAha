@@ -23,5 +23,6 @@ export const PUBLIC_SETTING_KEYS = [
     "support_whatsapp",
     "app_min_version",
     "maintenance_mode",
-    "terms_version"
+    "terms_version",
+    "admin_blocker_inactivity_minutes"
 ] as const;

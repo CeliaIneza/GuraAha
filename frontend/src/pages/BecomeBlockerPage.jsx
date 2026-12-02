@@ -132,7 +132,7 @@ export const BecomeBlockerPage = () => {
           </p>
 
           {submittedData ? (
-            <div className="mt-6 p-6 rounded-[14px] bg-[#E0F2EE] border border-brand-green/30 text-center space-y-4">
+            <div className="mt-6 p-6 rounded-[14px] bg-[#E7F2EA] border border-[#024e1b]/30 text-center space-y-4">
               <div className="w-14 h-14 bg-white text-brand-green rounded-full flex items-center justify-center mx-auto shadow-xs">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
@@ -270,7 +270,7 @@ export const BecomeBlockerPage = () => {
 
               {/* Row 3: Choose login credentials box */}
               <div className="bg-[#F6F5F0] border border-brand-line rounded-[12px] p-4 space-y-3">
-                <div className="font-bold text-xs sm:text-sm text-[#00594A]">
+                <div className="font-bold text-xs sm:text-sm text-[#024e1b]">
                  {t('blocker_creds_title')}
                 </div>
 
@@ -369,7 +369,7 @@ export const BecomeBlockerPage = () => {
                     type="checkbox"
                     checked={formData.acceptedTerms}
                     onChange={(e) => updateField('acceptedTerms', e.target.checked)}
-                    className="mt-1 h-4 w-4 rounded border-brand-line accent-[#007A66] cursor-pointer"
+                    className="mt-1 h-4 w-4 rounded border-brand-line accent-[#024e1b] cursor-pointer"
                   />
                   <span className="text-xs sm:text-[13px] text-brand-ink-soft leading-relaxed">
                     {t('blocker_agree')}

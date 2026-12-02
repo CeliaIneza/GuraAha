@@ -1,8 +1,30 @@
 import { Request, Response } from "express";
 import { NotificationService } from "../services/notification.service";
+import { db } from "../config/database";
 
 export class NotificationController {
   constructor(private readonly notificationService: NotificationService = new NotificationService()) {}
+
+  getPublic = async (req: Request, res: Response) => {
+    try {
+      const limit = req.query.limit ? Math.min(50, Math.max(1, Number(req.query.limit))) : 20;
+      const { rows } = await db.query(
+        `
+        SELECT id, user_id, icon, title, summary, action_type, action_id, is_read, created_at
+        FROM notifications
+        WHERE user_id IS NULL
+        ORDER BY created_at DESC
+        LIMIT $1
+        `,
+        [limit]
+      );
+      return res.status(200).json({ data: rows });
+    } catch (error) {
+      return res.status(500).json({
+        message: error instanceof Error ? error.message : "Failed to retrieve public notifications",
+      });
+    }
+  };
 
   getMine = async (req: Request, res: Response) => {
     try {

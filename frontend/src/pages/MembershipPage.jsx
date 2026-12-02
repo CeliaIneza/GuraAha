@@ -183,18 +183,18 @@ export const MembershipPage = () => {
 
         {/* 2. UNLOCK PASS */}
         <div className="bg-white border-2 border-brand-line rounded-2xl p-7 shadow-sm relative flex flex-col justify-between">
-          <div className="absolute -top-3 left-6 bg-[#D3B42B] text-brand-ink text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+          <div className="absolute -top-3 left-6 bg-[#ce993e] text-[#022d10] text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
             {t('mem_for_buyers')}
           </div>
 
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <Key className="w-6 h-6 text-brand-earth" />
+              <Key className="w-6 h-6 text-[#b6822b]" />
               <h3 className="text-xl font-bold text-brand-ink">{t('mem_up_title')}</h3>
             </div>
             <div className="text-xs text-brand-ink-soft mb-5">{t('mem_up_sub')}</div>
 
-            <div className="text-3xl sm:text-4xl font-extrabold text-brand-green-dark mb-6">
+            <div className="text-3xl sm:text-4xl font-extrabold text-[#024e1b] mb-6">
               {Number(unlockPassPrice || 0).toLocaleString()}{' '}
               <span className="text-xs sm:text-sm font-medium text-brand-ink-soft">
                 RWF / {period === 'week' ? t('mem_weekly') : t('mem_monthly')}
@@ -204,7 +204,7 @@ export const MembershipPage = () => {
             <ul className="space-y-3 mb-8">
               {[1, 2, 3, 4].map((n) => (
                 <li key={n} className="flex items-center gap-2.5 text-sm text-brand-ink-soft">
-                  <Check className="w-4 h-4 text-brand-green flex-shrink-0" />
+                  <Check className="w-4 h-4 text-[#024e1b] flex-shrink-0" />
                   <span>{t(`mem_up_f${n}`)}</span>
                 </li>
               ))}
@@ -213,26 +213,26 @@ export const MembershipPage = () => {
 
           <button
             onClick={() => handleSubscribe('unlock', unlockPassPrice)}
-            className="w-full py-3 bg-white border-2 border-brand-green hover:bg-brand-green hover:text-white text-brand-green font-semibold rounded-xl transition-all text-sm sm:text-base cursor-pointer"
+            className="w-full py-3 bg-white border-2 border-[#024e1b] hover:bg-[#024e1b] hover:text-white text-[#024e1b] font-semibold rounded-xl transition-all text-sm sm:text-base cursor-pointer"
           >
             {t('mem_up_btn')}
           </button>
         </div>
 
         {/* 3. VIP ROOM PASS */}
-        <div className="bg-gradient-to-br from-[#FFFDF2] to-[#F7EFC7] border-2 border-[#D3B42B] rounded-2xl p-7 shadow-md relative flex flex-col justify-between">
-          <div className="absolute -top-3 left-6 bg-[#D3B42B] text-[#1C2A24] text-xs font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">
+        <div className="bg-gradient-to-br from-[#FFFDF6] to-[#F7EFC7] border-2 border-[#ce993e] rounded-2xl p-7 shadow-md relative flex flex-col justify-between">
+          <div className="absolute -top-3 left-6 bg-[#ce993e] text-[#022d10] text-xs font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">
             ⭐ {t('mem_vip_badge')}
           </div>
 
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <Star className="w-6 h-6 text-[#9E8419] fill-[#D3B42B]" />
+              <Star className="w-6 h-6 text-[#b6822b] fill-[#ce993e]" />
               <h3 className="text-xl font-bold text-brand-ink">{t('mem_vip_title')}</h3>
             </div>
             <div className="text-xs text-brand-ink-soft mb-5">{t('mem_vip_sub')}</div>
 
-            <div className="text-3xl sm:text-4xl font-extrabold text-[#7A6412] mb-6">
+            <div className="text-3xl sm:text-4xl font-extrabold text-[#78510d] mb-6">
               {Number(vipRoomPrice || 0).toLocaleString()}{' '}
               <span className="text-xs sm:text-sm font-medium text-brand-ink-soft">
                 RWF / {period === 'week' ? t('mem_weekly') : t('mem_monthly')}
@@ -242,7 +242,7 @@ export const MembershipPage = () => {
             <ul className="space-y-3 mb-8">
               {[1, 2, 3, 4].map((n) => (
                 <li key={n} className="flex items-center gap-2.5 text-sm text-brand-ink">
-                  <Check className="w-4 h-4 text-[#7A6412] flex-shrink-0" />
+                  <Check className="w-4 h-4 text-[#78510d] flex-shrink-0" />
                   <span>{t(`mem_vip_f${n}`)}</span>
                 </li>
               ))}
@@ -251,7 +251,7 @@ export const MembershipPage = () => {
 
           <button
             onClick={() => handleSubscribe('vip', vipRoomPrice)}
-            className="w-full py-3 bg-[#D3B42B] hover:bg-[#c5a622] text-[#1C2A24] font-bold rounded-xl transition-all text-sm sm:text-base shadow-sm cursor-pointer"
+            className="w-full py-3 bg-[#ce993e] hover:bg-[#b6822b] text-[#022d10] font-bold rounded-xl transition-all text-sm sm:text-base shadow-sm cursor-pointer"
           >
             ⭐ {t('mem_vip_btn')}
           </button>

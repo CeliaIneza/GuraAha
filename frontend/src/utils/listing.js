@@ -1,5 +1,6 @@
 import { GRAD, IMG, XTRA, unsplashUrl } from '../data/translations';
 import { BACKEND_ORIGIN } from '../api/client';
+import { localizeLocationName } from './locationLocalization';
 
 export function listingTitle(listing, lang = 'en') {
   if (!listing) return 'Untitled listing';
@@ -63,10 +64,13 @@ export function listingSize(listing) {
   return `${Number(sizeVal).toLocaleString('en-US')} ${displayUnit}`;
 }
 
-export function listingLocationLine(listing, parts = ['sector', 'district']) {
+export function listingLocationLine(listing, parts = ['sector', 'district'], lang = 'en') {
   if (!listing) return '';
   const loc = listing.location || {};
-  const fromNested = parts.map((key) => loc[key]).filter(Boolean).join(', ');
+  const fromNested = parts
+    .map((key) => localizeLocationName(loc[key], lang))
+    .filter(Boolean)
+    .join(', ');
   if (fromNested) return fromNested;
   const dummyMap = {
     province: listing.prov || listing.province,
@@ -75,7 +79,10 @@ export function listingLocationLine(listing, parts = ['sector', 'district']) {
     cell: listing.cell,
     village: listing.vill || listing.village,
   };
-  return parts.map((key) => dummyMap[key]).filter(Boolean).join(', ');
+  return parts
+    .map((key) => localizeLocationName(dummyMap[key], lang))
+    .filter(Boolean)
+    .join(', ');
 }
 
 export function listingPrice(listing) {

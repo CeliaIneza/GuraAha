@@ -7,11 +7,11 @@ import { normalizePhone } from '../utils/phone';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
 
 export const RegisterPage = () => {
   const { register } = useAuth();
-  const { openMoMo } = useApp();
+  const { t, openMoMo } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from || '/';
@@ -26,6 +26,7 @@ export const RegisterPage = () => {
   });
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [registeredUser, setRegisteredUser] = useState(null);
 
   const update = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
@@ -47,23 +48,87 @@ export const RegisterPage = () => {
     setError('');
     setSubmitting(true);
     try {
+      const normalizedPhone = normalizePhone(form.phone.trim());
       await register({
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
-        phone: normalizePhone(form.phone.trim()),
+        phone: normalizedPhone,
         email: form.email.trim() || undefined,
         password: form.password,
       });
-      navigate(from, { replace: true });
-      if (autoOpenMoMo) {
-        setTimeout(() => openMoMo(autoOpenMoMo), 150);
-      }
+      setRegisteredUser({
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        phone: normalizedPhone,
+        email: form.email.trim(),
+      });
     } catch (err) {
       setError(err.message || 'Registration failed. Please try again.');
     } finally {
       setSubmitting(false);
     }
   };
+
+  if (registeredUser) {
+    return (
+      <div className="min-h-[85vh] bg-dashboard flex items-center justify-center px-4 sm:px-6 lg:px-8 py-8">
+        <div className="w-full max-w-lg">
+          <Card className="rounded-[14px] border-2 border-[#024e1b]/25 bg-white shadow-md overflow-hidden">
+            <div className="bg-gradient-to-br from-[#024e1b] to-[#013b14] text-white px-6 py-7 text-center">
+              <div className="w-16 h-16 rounded-full bg-[#ce993e] text-[#022d10] mx-auto flex items-center justify-center shadow-lg mb-3">
+                <CheckCircle2 className="w-9 h-9" />
+              </div>
+              <h1 className="text-2xl font-extrabold">
+                {t('reg_success_title') || 'Registration successful!'}
+              </h1>
+              <p className="text-sm text-white/90 mt-1.5 leading-relaxed">
+                Welcome to Guraaha, <strong>{registeredUser.firstName} {registeredUser.lastName}</strong>! Your account ({registeredUser.phone}) is now active and you are signed in.
+              </p>
+            </div>
+            <CardContent className="p-6 sm:p-7 space-y-3">
+              {from && from !== '/' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigate(from, { replace: true });
+                    if (autoOpenMoMo) {
+                      setTimeout(() => openMoMo(autoOpenMoMo), 150);
+                    }
+                  }}
+                  className="w-full h-11 rounded-[9px] bg-[#024e1b] hover:bg-[#013b14] text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                >
+                  <span>{autoOpenMoMo ? 'Continue to Unlock Contact' : 'Continue where you left off'}</span>
+                  <ArrowRight className="w-4 h-4 text-[#ce993e]" />
+                </button>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <Link
+                  to="/browse"
+                  className="h-11 rounded-[9px] bg-[#ce993e] hover:bg-[#b6822b] text-[#022d10] font-bold text-sm flex items-center justify-center transition-colors"
+                >
+                  Browse Properties
+                </Link>
+                <Link
+                  to="/dashboard"
+                  className="h-11 rounded-[9px] border border-[#024e1b]/30 bg-[#E7F2EA]/60 hover:bg-[#E7F2EA] text-[#024e1b] font-bold text-sm flex items-center justify-center transition-colors"
+                >
+                  My Account
+                </Link>
+              </div>
+              <div className="pt-2 border-t border-brand-line text-center">
+                <Link
+                  to="/become-blocker"
+                  className="text-xs font-bold text-[#024e1b] hover:underline"
+                >
+                  Want to list properties? Apply to become a Verified Blocker →
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-[85vh] bg-dashboard flex items-center justify-center px-4 sm:px-6 lg:px-8 py-8">

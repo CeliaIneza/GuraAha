@@ -51,6 +51,7 @@ const MANAGED_KEYS = new Set([
   "subscription_plans",
   "vip_early_access_days",
   "vip_min_discount_percent",
+  "admin_blocker_inactivity_minutes",
 ]);
 
 const prettyKey = (key) =>
@@ -90,6 +91,9 @@ export const SettingsTab = ({
   // 3. VIP Room Rules state
   const [vipEarlyDays, setVipEarlyDays] = useState("7");
   const [vipMinDiscount, setVipMinDiscount] = useState("10");
+
+  // 4. Security & Auto-Logout state
+  const [inactivityMinutes, setInactivityMinutes] = useState("15");
 
   // Sync local structured states whenever settingsList updates from server
   useEffect(() => {
@@ -136,6 +140,9 @@ export const SettingsTab = ({
     }
     if (settingsMap.vip_min_discount_percent !== undefined) {
       setVipMinDiscount(String(settingsMap.vip_min_discount_percent));
+    }
+    if (settingsMap.admin_blocker_inactivity_minutes !== undefined) {
+      setInactivityMinutes(String(settingsMap.admin_blocker_inactivity_minutes));
     }
   }, [settingsMap]);
 
@@ -197,6 +204,9 @@ export const SettingsTab = ({
     String(vipEarlyDays) !== String(settingsMap.vip_early_access_days ?? "7");
   const vipDiscountChanged =
     String(vipMinDiscount) !== String(settingsMap.vip_min_discount_percent ?? "10");
+  const inactivityChanged =
+    String(inactivityMinutes) !==
+    String(settingsMap.admin_blocker_inactivity_minutes ?? "15");
 
   const extraSettings = settingsList.filter((item) => !MANAGED_KEYS.has(item.key));
 
@@ -653,7 +663,76 @@ export const SettingsTab = ({
             </div>
           </div>
 
-          {/* 4. ADDITIONAL SETTINGS (if any custom settings exist) */}
+          {/* 4. SECURITY & SESSION TIMEOUT */}
+          <div className="rounded-[12px] border border-brand-line bg-white overflow-hidden shadow-2xs">
+            <div className="px-5 py-4 bg-brand-bg-soft/60 border-b border-brand-line flex items-start gap-3">
+              <div className="w-10 h-10 rounded-[9px] bg-[#E7F2EA] text-[#024e1b] flex items-center justify-center shrink-0 mt-0.5">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="font-bold text-sm sm:text-base text-brand-ink">
+                  Security &amp; Auto-Logout
+                </h4>
+                <p className="text-xs text-brand-ink-soft mt-0.5">
+                  Configure how long Admin and Blocker sessions can remain idle before showing a 2-minute warning and signing out automatically.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="max-w-md">
+                <div className="flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-[#b6822b]" />
+                  <span className="font-bold text-sm text-brand-ink">
+                    Admin &amp; Blocker Inactivity Timeout
+                  </span>
+                </div>
+                <p className="text-xs text-brand-ink-soft mt-1">
+                  Recommended: 15 minutes (minimum 2 minutes). Buyers are not logged out while browsing.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="relative">
+                  <Input
+                    type="number"
+                    min="2"
+                    max="480"
+                    value={inactivityMinutes}
+                    onChange={(e) => setInactivityMinutes(e.target.value)}
+                    className="w-40 h-11 rounded-[9px] pl-3 pr-16 text-base font-extrabold text-brand-ink bg-white"
+                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-brand-ink-soft">
+                    min
+                  </span>
+                </div>
+                <Button
+                  type="button"
+                  onClick={() =>
+                    onSave(
+                      "admin_blocker_inactivity_minutes",
+                      String(Math.min(480, Math.max(2, Number(inactivityMinutes) || 15))),
+                      "Inactivity Auto-Logout Duration"
+                    )
+                  }
+                  disabled={
+                    savingKey === "admin_blocker_inactivity_minutes" || !inactivityChanged
+                  }
+                  variant={inactivityChanged ? "default" : "outline"}
+                  className="h-11 rounded-[9px] font-bold shrink-0"
+                >
+                  {savingKey === "admin_blocker_inactivity_minutes" ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Save className="w-4 h-4" />
+                  )}
+                  Save
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* 5. ADDITIONAL SETTINGS (if any custom settings exist) */}
           {extraSettings.length > 0 && (
             <div className="space-y-3 pt-2">
               <h4 className="font-bold text-sm text-brand-ink px-1">

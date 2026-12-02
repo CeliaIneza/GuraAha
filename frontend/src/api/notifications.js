@@ -1,6 +1,8 @@
 import { api } from './client';
 
 export const notificationsApi = {
+  // Public broadcast notifications for guests & visitors
+  getPublic: (limit = 20) => api(`/notifications/public?limit=${limit}`),
   // GET /notifications fetch paginated notifications + unread count
   getMine: (params = {}) => {
     const search = new URLSearchParams();

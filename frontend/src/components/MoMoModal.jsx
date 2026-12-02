@@ -201,7 +201,7 @@ export const MoMoModal = () => {
         <div
           className={`px-6 pt-6 pb-4 ${
             stage === 'revealed'
-              ? 'bg-gradient-to-br from-[#00594A] to-[#007A66] text-white'
+              ? 'bg-gradient-to-br from-[#024e1b] to-[#013b14] text-white'
               : ''
           }`}
         >
@@ -385,7 +385,7 @@ export const MoMoModal = () => {
           {/* ── STAGE: revealed ── */}
           {stage === 'revealed' && contact && (
             <div className="mt-4 space-y-4">
-              <div className="bg-[#E4F1EC] border border-[#007A66]/30 rounded-xl p-5 text-center">
+              <div className="bg-[#E7F2EA] border border-[#024e1b]/30 rounded-xl p-5 text-center">
                 <p className="text-xs font-semibold text-brand-green-dark mb-2 uppercase tracking-wide">
                   {isSubscription
                     ? 'Subscription Status'

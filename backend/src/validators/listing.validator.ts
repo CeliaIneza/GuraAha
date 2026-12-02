@@ -1,5 +1,16 @@
 import { z } from "zod";
 
+const optionalNonNegativeInt = z.preprocess(
+    (v) => (v === "" || v === undefined || v === null ? null : Number(v)),
+    z.number().int().min(0).max(500).nullable().optional()
+);
+
+const optionalCoordinate = (minVal: number, maxVal: number) =>
+    z.preprocess(
+        (v) => (v === "" || v === undefined || v === null ? null : Number(v)),
+        z.number().min(minVal).max(maxVal).nullable().optional()
+    );
+
 export const createListingSchema = z
     .object({
         blockerId: z.string().uuid().optional(),
@@ -23,6 +34,17 @@ export const createListingSchema = z
         ownerName: z.string().max(255).optional().nullable(),
         ownerPhone: z.string().max(40).optional().nullable(),
         ownershipDocumentPath: z.string().optional().nullable(),
+        bedrooms: optionalNonNegativeInt,
+        bathrooms: optionalNonNegativeInt,
+        garages: optionalNonNegativeInt,
+        features: z.array(z.string().trim().max(120)).optional().nullable(),
+        videoUrl: z.string().trim().max(1000).optional().nullable(),
+        latitude: optionalCoordinate(-90, 90),
+        longitude: optionalCoordinate(-180, 180),
+        mapZoom: z.preprocess(
+            (v) => (v === "" || v === undefined || v === null ? 15 : Number(v)),
+            z.number().int().min(1).max(20).optional()
+        ),
         status: z.enum(["PENDING", "APPROVED", "REJECTED", "pending", "approved", "rejected"]).optional(),
         isFeatured: z.boolean().optional(),
         isDisabled: z.boolean().optional(),
@@ -61,6 +83,17 @@ export const updateListingSchema = z.object({
     ownerName: z.string().max(255).optional().nullable(),
     ownerPhone: z.string().max(40).optional().nullable(),
     ownershipDocumentPath: z.string().optional().nullable(),
+    bedrooms: optionalNonNegativeInt,
+    bathrooms: optionalNonNegativeInt,
+    garages: optionalNonNegativeInt,
+    features: z.array(z.string().trim().max(120)).optional().nullable(),
+    videoUrl: z.string().trim().max(1000).optional().nullable(),
+    latitude: optionalCoordinate(-90, 90),
+    longitude: optionalCoordinate(-180, 180),
+    mapZoom: z.preprocess(
+        (v) => (v === "" || v === undefined || v === null ? undefined : Number(v)),
+        z.number().int().min(1).max(20).optional()
+    ),
     status: z.enum(["PENDING", "APPROVED", "REJECTED", "pending", "approved", "rejected"]).optional(),
     isFeatured: z.boolean().optional(),
     isDisabled: z.boolean().optional(),

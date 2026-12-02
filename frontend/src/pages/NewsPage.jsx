@@ -1,9 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
 import { newsApi } from '../api/news';
+import { notificationsApi } from '../api/notifications';
 import { initialNews } from '../data/translations';
 import { mediaUrl } from '../utils/listing';
+import { Bell, CheckCheck, Newspaper, Sparkles } from 'lucide-react';
 
 const DISTRICTS = ['Gasabo', 'Kicukiro', 'Nyarugenge', 'Bugesera', 'Musanze', 'Rubavu', 'Huye'];
 const TOPICS = ['All', 'Land & plots', 'Construction', 'Policy & law', 'Auctions'];
@@ -12,8 +15,12 @@ export const NewsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { lang, t } = useApp();
+  const { user } = useAuth();
 
+  const [activeSection, setActiveSection] = useState('all'); // 'all' | 'notifications' | 'articles'
   const [articles, setArticles] = useState(initialNews);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [selectedTopic, setSelectedTopic] = useState('All');
   const [selectedArticle, setSelectedArticle] = useState(null);
   const [alertName, setAlertName] = useState('');
@@ -32,6 +39,41 @@ export const NewsPage = () => {
       })
       .catch(() => setArticles([]));
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadNotifications = async () => {
+      try {
+        const requests = [notificationsApi.getPublic(25).catch(() => ({ data: [] }))];
+        if (user) {
+          requests.push(notificationsApi.getMine({ limit: 30 }).catch(() => ({ data: [] })));
+        }
+        const [pubRes, mineRes] = await Promise.all(requests);
+        if (cancelled) return;
+
+        const mineList = Array.isArray(mineRes?.data) ? mineRes.data : [];
+        const pubList = Array.isArray(pubRes?.data) ? pubRes.data : [];
+        const seen = new Set();
+        const combined = [...mineList, ...pubList].filter((item) => {
+          if (!item?.id || seen.has(item.id)) return false;
+          seen.add(item.id);
+          return true;
+        });
+        combined.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+        setNotifications(combined);
+        setUnreadCount(
+          mineRes?.unreadCount ??
+            mineList.filter((n) => !n.is_read).length
+        );
+      } catch {
+        if (!cancelled) setNotifications([]);
+      }
+    };
+    loadNotifications();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   useEffect(() => {
     if (!id) {
@@ -92,10 +134,33 @@ export const NewsPage = () => {
     }
   };
 
+  const handleMarkAllRead = () => {
+    setUnreadCount(0);
+    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+    if (user) {
+      notificationsApi.markAllRead().catch(() => {});
+    }
+  };
+
+  const handleNotificationClick = (notif) => {
+    if (user && notif.user_id && !notif.is_read) {
+      notificationsApi.markRead(notif.id).catch(() => {});
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n))
+      );
+      setUnreadCount((c) => Math.max(0, c - 1));
+    }
+    if ((notif.action_type === 'VIP_DEAL' || notif.action_type === 'LISTING') && notif.action_id) {
+      navigate(`/listing/${notif.action_id}`);
+    } else if ((notif.action_type === 'NEWS' || notif.action_type === 'ARTICLE') && notif.action_id) {
+      navigate(`/updates/${notif.action_id}`);
+    }
+  };
+
   const formatDate = (article) => {
     if (article.date) return article.date;
     const raw = article.published_at || article.created_at;
-    if (!raw) return '14 Oct 2026';
+    if (!raw) return '';
     try {
       return new Date(raw).toLocaleDateString('en-RW', {
         day: 'numeric',
@@ -125,7 +190,19 @@ export const NewsPage = () => {
     mediaUrl(a?.image_url || a?.cover_image) ||
     'https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=60&auto=format&fit=crop&w=1200';
 
-  // Single Article Reader View (/news/:id) matching Screenshot #2
+  const visibleArticles = useMemo(
+    () =>
+      selectedTopic === 'All'
+        ? articles
+        : articles.filter(
+            (a) =>
+              String(a.topic || a.tag || a.category || '').toLowerCase() ===
+              selectedTopic.toLowerCase()
+          ),
+    [articles, selectedTopic]
+  );
+
+  // Single Article Reader View (/updates/:id or /news/:id)
   if (id && selectedArticle) {
     const paragraphs = String(getBody(selectedArticle))
       .split('\n\n')
@@ -136,7 +213,7 @@ export const NewsPage = () => {
     return (
       <div className="max-w-3xl mx-auto px-4 sm:px-8 py-10 min-h-screen">
         <div>
-          <span className="inline-block px-3 py-1 rounded-full bg-[#E0F2EE] text-[#00594A] text-xs font-bold">
+          <span className="inline-block px-3 py-1 rounded-full bg-[#E7F2EA] text-[#024e1b] text-xs font-bold">
             {topicLabel}
           </span>
 
@@ -182,22 +259,22 @@ export const NewsPage = () => {
             })}
           </div>
 
-          <div className="mt-8 p-4 rounded-[12px] bg-[#E0F2EE]/60 border-l-4 border-brand-green text-xs sm:text-sm text-brand-ink-soft leading-relaxed">
-            Articles are written by the Guraaha team or pulled from partner feeds (district announcements, Rwanda Land Authority, auction calendars) and published from the admin panel in RW / EN / FR. Each article can be pushed as a WhatsApp, Email, or in-app notification to matching districts and topics.
+          <div className="mt-8 p-4 rounded-[12px] bg-[#E7F2EA]/70 border-l-4 border-[#024e1b] text-xs sm:text-sm text-brand-ink-soft leading-relaxed">
+            Articles are written by the Guraaha team or pulled from partner feeds (district announcements, Rwanda Land Authority, auction calendars) and published from the admin panel in RW / EN / FR. Each update can be pushed as a WhatsApp, Email, or in-app notification to matching districts and topics.
           </div>
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onClick={() => navigate('/news')}
+              onClick={() => navigate('/updates')}
               className="px-4 py-2.5 rounded-[9px] border border-brand-line bg-white hover:bg-brand-bg-soft text-brand-ink font-semibold text-sm cursor-pointer transition-colors"
             >
-              {t('back_all_news') || '← All news'}
+              ← {t('nav_updates') || 'All Updates'}
             </button>
             <button
               type="button"
               onClick={() => navigate('/browse')}
-              className="px-5 py-2.5 rounded-[9px] bg-brand-green hover:bg-brand-green-dark text-white font-semibold text-sm cursor-pointer transition-colors"
+              className="px-5 py-2.5 rounded-[9px] bg-[#024e1b] hover:bg-[#013b14] text-white font-semibold text-sm cursor-pointer transition-colors"
             >
               {t('browse_related') || 'Browse related listings'}
             </button>
@@ -207,93 +284,218 @@ export const NewsPage = () => {
     );
   }
 
-  const visibleArticles =
-    selectedTopic === 'All'
-      ? articles
-      : articles.filter(
-          (a) =>
-            String(a.topic || a.tag || a.category || '').toLowerCase() ===
-            selectedTopic.toLowerCase()
-        );
+  const showNotifications = activeSection === 'all' || activeSection === 'notifications';
+  const showArticles = activeSection === 'all' || activeSection === 'articles';
 
-  // Main News & Market Updates List (/news) Articles FIRST, Get Alerts BELOW
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-8 py-8 min-h-screen space-y-10">
-      <div>
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
-          <div>
-            <span className="inline-block px-3 py-1 rounded-full bg-brand-bg-soft text-brand-green-dark text-xs font-bold">
-              📰 {t('news_badge')}
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-brand-ink mt-2">
-              {t('news_page_title')}
-            </h2>
-            <p className="text-brand-ink-soft text-sm sm:text-base mt-1">
-              {t('news_page_sub')}
-            </p>
-          </div>
-
-          {/* Topic filter pills */}
-          <div className="flex flex-wrap gap-1.5">
-            {TOPICS.map((top) => (
-              <button
-                key={top}
-                type="button"
-                onClick={() => setSelectedTopic(top)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors ${
-                  selectedTopic === top
-                    ? 'bg-brand-green text-white'
-                    : 'bg-white border border-brand-line text-brand-ink-soft hover:text-brand-ink'
-                }`}
-              >
-                {top === 'All' ? t('all_topics') || 'All' : top}
-              </button>
-            ))}
-          </div>
+      {/* Header + Unified Updates Navigation Tabs */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-brand-line pb-5">
+        <div>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E7F2EA] text-[#024e1b] text-xs font-bold">
+            <Sparkles className="w-3.5 h-3.5 text-[#b6822b]" />
+            <span>{t('nav_updates') || 'Updates'}</span>
+          </span>
+          <h2 className="text-2xl sm:text-3xl font-bold text-brand-ink mt-2">
+            {t('news_page_title')}
+          </h2>
+          <p className="text-brand-ink-soft text-sm sm:text-base mt-1">
+            {t('news_page_sub')}
+          </p>
         </div>
 
-        {/* Articles Grid with Picture, Heading, Summary & Meta */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {visibleArticles.map((article) => (
-            <div
-              key={article.id}
-              onClick={() => navigate(`/news/${article.id}`)}
-              className="bg-white border border-brand-line rounded-[14px] overflow-hidden cursor-pointer hover:border-brand-green hover:shadow-md transition-all flex flex-col justify-between group"
-            >
-              <div>
-                <div
-                  className="h-48 w-full bg-cover bg-center relative bg-brand-bg-soft"
-                  style={{ backgroundImage: `url('${getCover(article)}')` }}
-                >
-                  <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 text-brand-green-dark text-xs font-bold shadow-xs">
-                    {article.topic || article.tag || article.category || 'Market'}
-                  </span>
-                </div>
-                <div className="p-5">
-                  <div className="text-xs text-brand-ink-soft mb-1.5">
-                    {formatDate(article)} · {article.read_time || '3 min'} {t('read_suffix') || 'read'}
-                  </div>
-                  <h3 className="font-bold text-base sm:text-lg text-brand-ink leading-snug group-hover:text-brand-green transition-colors">
-                    {getTitle(article)}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-brand-ink-soft mt-2 line-clamp-3 leading-relaxed">
-                    {article.summary}
-                  </p>
-                </div>
-              </div>
-              <div className="px-5 pb-4 text-xs font-bold text-brand-green">
-                {t('news_read_full')} →
-              </div>
-            </div>
-          ))}
+        {/* All / Notifications / Articles Filter Tabs */}
+        <div className="inline-flex flex-wrap bg-white border border-brand-line rounded-[12px] p-1 gap-1 self-start md:self-auto">
+          <button
+            type="button"
+            onClick={() => setActiveSection('all')}
+            className={`px-3.5 py-2 rounded-[9px] text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
+              activeSection === 'all'
+                ? 'bg-[#024e1b] text-white'
+                : 'text-brand-ink-soft hover:text-brand-ink'
+            }`}
+          >
+            {t('updates_tab_all') || 'All Updates'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSection('notifications')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[9px] text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
+              activeSection === 'notifications'
+                ? 'bg-[#024e1b] text-white'
+                : 'text-brand-ink-soft hover:text-brand-ink'
+            }`}
+          >
+            <Bell className="w-3.5 h-3.5" />
+            <span>{t('updates_tab_notifications') || 'Notifications'}</span>
+            {(unreadCount > 0 || notifications.length > 0) && (
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                  activeSection === 'notifications'
+                    ? 'bg-[#ce993e] text-[#022d10]'
+                    : 'bg-[#ce993e]/25 text-[#855a14]'
+                }`}
+              >
+                {unreadCount > 0 ? unreadCount : notifications.length}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSection('articles')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[9px] text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
+              activeSection === 'articles'
+                ? 'bg-[#024e1b] text-white'
+                : 'text-brand-ink-soft hover:text-brand-ink'
+            }`}
+          >
+            <Newspaper className="w-3.5 h-3.5" />
+            <span>{t('updates_tab_news') || 'Articles & News'}</span>
+          </button>
         </div>
       </div>
 
-      {/* Free Real-Estate Alert Subscription Box Placed BELOW the articles */}
-      <div className="bg-gradient-to-br from-[#E0F2EE] to-white border border-brand-line rounded-[16px] p-6 sm:p-7">
+      {/* Section 1: Notifications & Platform Alerts */}
+      {showNotifications && (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-lg sm:text-xl font-bold text-brand-ink flex items-center gap-2">
+              <Bell className="w-5 h-5 text-[#024e1b]" />
+              <span>{t('updates_tab_notifications') || 'Notifications'}</span>
+            </h3>
+            {user && unreadCount > 0 && (
+              <button
+                type="button"
+                onClick={handleMarkAllRead}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-[#024e1b]/30 text-xs font-bold text-[#024e1b] hover:bg-[#E7F2EA] cursor-pointer transition-colors"
+              >
+                <CheckCheck className="w-3.5 h-3.5" />
+                <span>{t('notif_mark_read') || 'Mark all read'}</span>
+              </button>
+            )}
+          </div>
+
+          {notifications.length === 0 ? (
+            <div className="bg-white border border-brand-line rounded-[14px] p-6 text-center text-sm text-brand-ink-soft">
+              {t('notif_empty') || 'No notifications yet.'}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {notifications.slice(0, activeSection === 'notifications' ? 30 : 4).map((n) => {
+                const isUnread = Boolean(user && n.user_id && !n.is_read);
+                const clickable = Boolean(n.action_type && n.action_id);
+                return (
+                  <div
+                    key={n.id}
+                    onClick={() => handleNotificationClick(n)}
+                    className={`rounded-[12px] border p-4 transition-all flex items-start gap-3 ${
+                      isUnread
+                        ? 'bg-[#F4F9F5] border-[#024e1b]/40 shadow-2xs'
+                        : 'bg-white border-brand-line'
+                    } ${clickable ? 'cursor-pointer hover:border-[#024e1b]' : ''}`}
+                  >
+                    <div className="w-9 h-9 rounded-full bg-[#ce993e]/20 text-[#855a14] flex items-center justify-center shrink-0 text-sm font-bold">
+                      {n.icon || '🔔'}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <h4 className="font-bold text-sm text-brand-ink leading-snug">
+                          {n.title}
+                        </h4>
+                        {isUnread && (
+                          <span className="w-2 h-2 rounded-full bg-[#024e1b] shrink-0 mt-1.5" />
+                        )}
+                      </div>
+                      {n.summary && (
+                        <p className="text-xs text-brand-ink-soft mt-1 leading-relaxed">
+                          {n.summary}
+                        </p>
+                      )}
+                      {n.created_at && (
+                        <div className="text-[11px] text-brand-ink-soft/75 mt-1.5">
+                          {formatDate(n)}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Section 2: Articles & Market News */}
+      {showArticles && (
+        <section className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-lg sm:text-xl font-bold text-brand-ink flex items-center gap-2">
+              <Newspaper className="w-5 h-5 text-[#024e1b]" />
+              <span>{t('updates_tab_news') || 'Articles & News'}</span>
+            </h3>
+
+            {/* Topic filter pills */}
+            <div className="flex flex-wrap gap-1.5">
+              {TOPICS.map((top) => (
+                <button
+                  key={top}
+                  type="button"
+                  onClick={() => setSelectedTopic(top)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors ${
+                    selectedTopic === top
+                      ? 'bg-[#024e1b] text-white'
+                      : 'bg-white border border-brand-line text-brand-ink-soft hover:text-brand-ink'
+                  }`}
+                >
+                  {top === 'All' ? t('all_topics') || 'All' : top}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {visibleArticles.map((article) => (
+              <div
+                key={article.id}
+                onClick={() => navigate(`/updates/${article.id}`)}
+                className="bg-white border border-brand-line rounded-[14px] overflow-hidden cursor-pointer hover:border-[#024e1b] hover:shadow-md transition-all flex flex-col justify-between group"
+              >
+                <div>
+                  <div
+                    className="h-48 w-full bg-cover bg-center relative bg-brand-bg-soft"
+                    style={{ backgroundImage: `url('${getCover(article)}')` }}
+                  >
+                    <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 text-[#024e1b] text-xs font-bold shadow-xs">
+                      {article.topic || article.tag || article.category || 'Market'}
+                    </span>
+                  </div>
+                  <div className="p-5">
+                    <div className="text-xs text-brand-ink-soft mb-1.5">
+                      {formatDate(article)} · {article.read_time || '3 min'}{' '}
+                      {t('read_suffix') || 'read'}
+                    </div>
+                    <h3 className="font-bold text-base sm:text-lg text-brand-ink leading-snug group-hover:text-[#024e1b] transition-colors">
+                      {getTitle(article)}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-brand-ink-soft mt-2 line-clamp-3 leading-relaxed">
+                      {article.summary}
+                    </p>
+                  </div>
+                </div>
+                <div className="px-5 pb-4 text-xs font-bold text-[#024e1b]">
+                  {t('news_read_full')} →
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Free Real-Estate Alert Subscription Box */}
+      <div className="bg-gradient-to-br from-[#E7F2EA] to-white border border-[#024e1b]/20 rounded-[16px] p-6 sm:p-7">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-5">
-            <span className="inline-block px-2.5 py-0.5 rounded-full bg-brand-green text-white text-xs font-bold">
+            <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#024e1b] text-[#f3dfa2] text-xs font-bold">
               🔔 {t('news_alert_badge')}
             </span>
             <h3 className="text-lg sm:text-xl font-bold text-brand-ink mt-2">
@@ -356,7 +558,7 @@ export const NewsPage = () => {
                         type="checkbox"
                         checked={alertDistricts.includes(dist)}
                         onChange={() => toggleDistrict(dist)}
-                        className="accent-[#007A66]"
+                        className="accent-[#024e1b]"
                       />
                       <span>{dist}</span>
                     </label>
@@ -375,7 +577,7 @@ export const NewsPage = () => {
                       name="alertChannel"
                       checked={alertChannel === 'whatsapp'}
                       onChange={() => setAlertChannel('whatsapp')}
-                      className="accent-[#007A66]"
+                      className="accent-[#024e1b]"
                     />
                     <span>WhatsApp</span>
                   </label>
@@ -385,7 +587,7 @@ export const NewsPage = () => {
                       name="alertChannel"
                       checked={alertChannel === 'email'}
                       onChange={() => setAlertChannel('email')}
-                      className="accent-[#007A66]"
+                      className="accent-[#024e1b]"
                     />
                     <span>Email</span>
                   </label>
@@ -394,7 +596,7 @@ export const NewsPage = () => {
             </div>
 
             {alertMessage && (
-              <div className="p-2.5 rounded-[9px] bg-white border border-brand-green/40 text-xs font-semibold text-brand-green-dark">
+              <div className="p-2.5 rounded-[9px] bg-white border border-[#024e1b]/35 text-xs font-semibold text-[#024e1b]">
                 {alertMessage}
               </div>
             )}
@@ -402,7 +604,7 @@ export const NewsPage = () => {
             <button
               type="submit"
               disabled={submittingAlert}
-              className="w-full h-10 rounded-[9px] bg-brand-green hover:bg-brand-green-dark text-white font-semibold text-sm cursor-pointer transition-colors"
+              className="w-full h-10 rounded-[9px] bg-[#024e1b] hover:bg-[#013b14] text-white font-semibold text-sm cursor-pointer transition-colors"
             >
               🔔 {t('news_subscribe_btn')}
             </button>

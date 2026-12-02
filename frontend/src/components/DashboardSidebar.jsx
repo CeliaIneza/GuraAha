@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -9,6 +9,7 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
+  useSidebar,
 } from './ui/sidebar';
 import {
   LayoutDashboard,
@@ -18,6 +19,7 @@ import {
   CreditCard,
   Building,
   Settings,
+  X,
 } from 'lucide-react';
 
 export const DashboardSidebar = ({
@@ -28,9 +30,16 @@ export const DashboardSidebar = ({
   verificationCode,
 }) => {
   const { user, logout } = useAuth();
+  const { isMobile, setOpenMobile } = useSidebar();
   const navigate = useNavigate();
 
-  // Default navigation items based on role
+  // Ensure mobile/tablet drawer automatically closes when activeTab changes
+  useEffect(() => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  }, [activeTab, isMobile, setOpenMobile]);
+
   const defaultNavItems =
     role === 'ADMIN'
       ? [
@@ -47,36 +56,54 @@ export const DashboardSidebar = ({
 
   const items = customNavItems || defaultNavItems;
 
+  const handleSelectItem = (itemId) => {
+    setOpenMobile(false);
+    setActiveTab(itemId);
+  };
+
   const handleLogout = async () => {
+    setOpenMobile(false);
     await logout();
     navigate('/');
   };
 
   const displayName =
     user?.name ||
-    `${user?.firstName || ''} ${user?.lastName || ''}`.trim() ||
-    (role === 'ADMIN' ? 'Super Admin' : 'Pierre (Blocker)');
+    `${user?.firstName || user?.first_name || ''} ${user?.lastName || user?.last_name || ''}`.trim() ||
+    (role === 'ADMIN' ? 'Super Admin' : 'Verified Agent');
 
   const displaySubtitle =
     role === 'ADMIN'
       ? 'Administrator'
-      : `Blocker · ${verificationCode || 'K7X2PM'}`;
+      : role === 'BLOCKER'
+      ? `Blocker · ${verificationCode || 'VERIFIED'}`
+      : 'Member Account';
 
   return (
-    <Sidebar className="border-r border-brand-line border-b-2 border-[#1E4038] bg-[#0F2C26] text-[#CFE0D9]">
-      {/* Sidebar Header: Centered, bolder text elements without any icon */}
-      <SidebarHeader className="p-4 py-5 border-b border-[#1E4038] flex flex-col items-center justify-center text-center">
-        <b className="text-white text-base sm:text-lg font-bold tracking-tight block text-center leading-snug">
+    <Sidebar className="border-r border-[#0b471f] bg-[#022d10] text-[#D7E7DC]">
+      {/* Sidebar Header with explicit close button on phone/tablet */}
+      <SidebarHeader className="p-4 py-5 border-b border-[#0b471f] relative flex flex-col items-center justify-center text-center">
+        {isMobile && (
+          <button
+            type="button"
+            onClick={() => setOpenMobile(false)}
+            aria-label="Close sidebar"
+            className="absolute top-3 right-3 p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+        <b className="text-white text-base sm:text-lg font-bold tracking-tight block text-center leading-snug pr-6 lg:pr-0">
           {displayName}
         </b>
-        <span className="text-xs font-bold text-[#8FAF9F] mt-1 block text-center uppercase tracking-wider">
+        <span className="text-xs font-bold text-[#ce993e] mt-1 block text-center uppercase tracking-wider">
           {displaySubtitle}
         </span>
       </SidebarHeader>
 
-      {/* Sidebar Content: Navigation Menu with button-colored background, reduced radius, white text & icons */}
+      {/* Sidebar Content */}
       <SidebarContent className="p-3 space-y-2">
-        <SidebarMenu className="gap-2">
+        <SidebarMenu className="gap-1.5">
           {items.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -84,17 +111,17 @@ export const DashboardSidebar = ({
               <SidebarMenuItem key={item.id}>
                 <SidebarMenuButton
                   isActive={isActive}
-                  onClick={() => setActiveTab(item.id)}
-                  className={`w-full h-10 px-3 rounded-[6px] text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2.5 text-white ${
+                  onClick={() => handleSelectItem(item.id)}
+                  className={`w-full h-10 px-3 rounded-[8px] text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2.5 ${
                     isActive
-                      ? 'bg-brand-green shadow-xs ring-1 ring-white/20'
-                      : 'bg-brand-green/85 hover:bg-brand-green hover:shadow-xs'
-                  } [&_svg]:text-white`}
+                      ? 'bg-[#024e1b] text-white shadow-xs ring-2 ring-[#ce993e]'
+                      : 'bg-[#063c18]/80 hover:bg-[#024e1b] text-white/90 hover:text-white'
+                  } [&_svg]:text-[#ce993e]`}
                 >
-                  {Icon && <Icon className="w-4 h-4 shrink-0 text-white" />}
-                  <span className="truncate text-white font-bold">{item.label}</span>
+                  {Icon && <Icon className="w-4 h-4 shrink-0" />}
+                  <span className="truncate font-bold">{item.label}</span>
                   {item.badge !== undefined && (
-                    <span className="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-black/25 text-white">
+                    <span className="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#ce993e] text-[#072110]">
                       {item.badge}
                     </span>
                   )}
@@ -105,15 +132,15 @@ export const DashboardSidebar = ({
         </SidebarMenu>
       </SidebarContent>
 
-      {/* Sidebar Footer: Visible bottom border with Logout */}
-      <SidebarFooter className="p-3 border-t border-[#1E4038] border-b-2 border-[#1E4038]">
+      {/* Sidebar Footer */}
+      <SidebarFooter className="p-3 border-t border-[#0b471f]">
         <SidebarMenu className="gap-1">
           <SidebarMenuItem>
             <SidebarMenuButton
               onClick={handleLogout}
-              className="w-full h-9 px-3 rounded-[6px] text-xs font-bold text-red-300 hover:text-white hover:bg-red-900/40 transition-colors cursor-pointer flex items-center gap-2 [&_svg]:text-red-300"
+              className="w-full h-9 px-3 rounded-[8px] text-xs font-bold text-red-200 hover:text-white hover:bg-red-900/50 transition-colors cursor-pointer flex items-center gap-2 [&_svg]:text-red-300"
             >
-              <LogOut className="w-4 h-4 text-red-300" />
+              <LogOut className="w-4 h-4" />
               <span>Log out</span>
             </SidebarMenuButton>
           </SidebarMenuItem>

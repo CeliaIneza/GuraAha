@@ -16,6 +16,7 @@ import { Button } from '../components/ui/button';
 import { AdminStats } from '../components/admin/AdminStats';
 import { isSubActive } from '../components/admin/AdminShared';
 import { OverviewTab } from '../components/admin/OverviewTab';
+import { AnalyticsTab } from '../components/admin/AnalyticsTab';
 import { BlockersTab } from '../components/admin/BlockersTab';
 import { ListingsTab } from '../components/admin/ListingsTab';
 import { VipPromotionsTab } from '../components/admin/VipPromotionsTab';
@@ -27,6 +28,7 @@ import { SubscriptionsTab } from '../components/admin/SubscriptionsTab';
 import { PartnersTab } from '../components/admin/PartnersTab';
 import { SettingsTab } from '../components/admin/SettingsTab';
 import {
+  BarChart3,
   LayoutDashboard,
   Users,
   FileCheck,
@@ -45,11 +47,12 @@ import {
 
 const TAB_TITLES = {
   overview: 'Admin Overview & Analytics',
+  analytics: 'Website Traffic & User Activity',
   blockers: 'Blocker Applications & Accounts',
   listings: 'Property Listings Management',
   vip: 'VIP Room Promotions',
-  categories: 'Property Categories & Sub-Types',
-  news: 'News & Push Notifications',
+  categories: 'Property Categories & Features',
+  news: 'Updates & Push Notifications',
   payments: 'MoMo Payments & Revenue',
   subscriptions: 'VIP & Pro Subscriptions',
   partners: 'Certified Partners',
@@ -485,6 +488,11 @@ export const AdminDashboardPage = () => {
       label: 'Overview',
     },
     {
+      id: 'analytics',
+      icon: BarChart3,
+      label: 'Traffic & Users',
+    },
+    {
       id: 'blockers',
       icon: Users,
       label: 'Blockers',
@@ -505,13 +513,13 @@ export const AdminDashboardPage = () => {
     {
       id: 'categories',
       icon: Layers,
-      label: 'Categories',
+      label: 'Categories & Features',
       badge: categories?.length || undefined,
     },
     {
       id: 'news',
       icon: Newspaper,
-      label: 'News & Alerts',
+      label: 'Updates & Alerts',
     },
     {
       id: 'payments',
@@ -614,7 +622,7 @@ export const AdminDashboardPage = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab('profile')}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-[6px] bg-brand-pale text-brand-green border border-brand-green/20 hover:bg-brand-green hover:text-white transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-[6px] bg-brand-pale text-[#024e1b] border border-[#024e1b]/20 hover:bg-[#024e1b] hover:text-white transition-colors cursor-pointer"
                 title="Edit Admin Profile & Password"
               >
                 <UserCog className="w-3.5 h-3.5" />
@@ -625,8 +633,8 @@ export const AdminDashboardPage = () => {
 
           {/* Toast */}
           {toastMsg && (
-            <div className="fixed top-4 right-4 z-50 bg-brand-ink text-white px-5 py-3 rounded-[9px] shadow-2xl text-sm font-semibold flex items-center gap-2">
-              <Check className="w-4 h-4 text-emerald-400" /> {toastMsg}
+            <div className="fixed top-4 right-4 z-[125] bg-[#022d10] text-white border border-[#ce993e]/50 px-5 py-3 rounded-[9px] shadow-2xl text-sm font-semibold flex items-center gap-2">
+              <Check className="w-4 h-4 text-[#ce993e]" /> {toastMsg}
             </div>
           )}
 
@@ -654,6 +662,8 @@ export const AdminDashboardPage = () => {
                 auditLogs={auditLogs}
               />
             )}
+
+            {activeTab === 'analytics' && <AnalyticsTab showToast={showToast} />}
 
             {activeTab === 'blockers' && (
               <BlockersTab

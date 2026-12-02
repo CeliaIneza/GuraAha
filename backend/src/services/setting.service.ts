@@ -27,12 +27,13 @@ const DEFAULT_PUBLIC_SETTINGS: Record<string, string> = {
         YEARLY: 90000,
     }),
     lotto_ticket_price_rwf: "1000",
-    support_phone: "+250788000000",
-    support_email: "support@guraaha.rw",
-    support_whatsapp: "+250788000000",
+    support_phone: "+250735798778",
+    support_email: "deals@guraaha.com",
+    support_whatsapp: "+250735798778",
     maintenance_mode: "false",
     app_min_version: "1.0.0",
     terms_version: "1.0",
+    admin_blocker_inactivity_minutes: "15",
 };
 
 export class SettingService {

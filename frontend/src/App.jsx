@@ -20,6 +20,8 @@ import { AdminDashboardPage } from './pages/AdminPage.jsx';
 import { MoMoModal } from './components/MoMoModal.jsx';
 import { Footer } from './components/Footer.jsx';
 import { ProtectedRoute } from './components/ProtectedRoute.jsx';
+import { SessionInactivityGuard } from './components/SessionInactivityGuard.jsx';
+import { AnalyticsTracker } from './components/AnalyticsTracker.jsx';
 
 class AppErrorBoundary extends React.Component {
   constructor(props) {
@@ -50,7 +52,7 @@ class AppErrorBoundary extends React.Component {
                 this.setState({ hasError: false, error: null });
                 window.location.href = '/';
               }}
-              className="px-4 py-2 rounded-[9px] bg-[#007A66] text-white text-sm font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-[9px] bg-[#024e1b] text-white text-sm font-semibold cursor-pointer"
             >
               Reload Homepage
             </button>
@@ -73,6 +75,7 @@ function MainLayout() {
         isDashboardView ? 'h-dvh overflow-hidden' : ''
       }`}
     >
+      <AnalyticsTracker />
       <Header />
       <main
         className={`flex-1 flex flex-col w-full max-w-full min-w-0 ${
@@ -86,6 +89,8 @@ function MainLayout() {
           <Route path="/vip-room" element={<VipRoomPage />} />
           <Route path="/membership" element={<MembershipPage />} />
           <Route path="/partners" element={<PartnersPage />} />
+          <Route path="/updates" element={<NewsPage />} />
+          <Route path="/updates/:id" element={<NewsPage />} />
           <Route path="/news" element={<NewsPage />} />
           <Route path="/news/:id" element={<NewsPage />} />
           <Route path="/become-blocker" element={<BecomeBlockerPage />} />
@@ -114,6 +119,7 @@ function MainLayout() {
       </main>
       {!isDashboardView && <Footer />}
       <MoMoModal />
+      <SessionInactivityGuard />
     </div>
   );
 }

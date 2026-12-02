@@ -73,7 +73,7 @@ export const OverviewTab = ({
       label: 'Live Approved Listings',
       count: approvedListings,
       total: listings.length,
-      color: 'bg-[#007A66]',
+      color: 'bg-[#024e1b]',
     },
     {
       label: 'Listings Pending Review',
@@ -85,7 +85,7 @@ export const OverviewTab = ({
       label: 'VIP Room Exclusive Deals',
       count: vipListings,
       total: listings.length,
-      color: 'bg-[#D3B42B]',
+      color: 'bg-[#ce993e]',
     },
     {
       label: 'Verified Active Blockers',
@@ -120,18 +120,18 @@ export const OverviewTab = ({
           <div className="lg:col-span-7 p-4 sm:p-5 rounded-[12px] border border-brand-line bg-brand-bg-soft/30">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div className="flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-brand-green" />
+                <TrendingUp className="w-4 h-4 text-[#024e1b]" />
                 <span className="font-bold text-sm text-brand-ink">
                   6-Month Platform Activity Trend
                 </span>
               </div>
               <div className="flex items-center gap-4 text-xs font-semibold">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-3 h-3 rounded-xs bg-[#007A66] inline-block" />
+                  <span className="w-3 h-3 rounded-xs bg-[#024e1b] inline-block" />
                   Listings ({listings.length})
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-3 h-3 rounded-xs bg-[#D3B42B] inline-block" />
+                  <span className="w-3 h-3 rounded-xs bg-[#ce993e] inline-block" />
                   Blockers ({blockers.length})
                 </span>
                 <span className="inline-flex items-center gap-1.5">
@@ -156,11 +156,11 @@ export const OverviewTab = ({
                     <div className="w-full flex items-end justify-center gap-1 sm:gap-1.5 h-44">
                       {/* Listings Bar */}
                       <div className="flex flex-col items-center">
-                        <span className="text-[10px] font-bold text-[#00594A] mb-0.5">
+                        <span className="text-[10px] font-bold text-[#024e1b] mb-0.5">
                           {item.listings}
                         </span>
                         <div
-                          className="w-3 sm:w-4 rounded-t-md bg-[#007A66] transition-all duration-300"
+                          className="w-3 sm:w-4 rounded-t-md bg-[#024e1b] transition-all duration-300"
                           style={{ height: `${lHeight}px` }}
                           title={`Listings: ${item.listings}`}
                         />
@@ -168,11 +168,11 @@ export const OverviewTab = ({
 
                       {/* Blockers Bar */}
                       <div className="flex flex-col items-center">
-                        <span className="text-[10px] font-bold text-[#9E8419] mb-0.5">
+                        <span className="text-[10px] font-bold text-[#855a14] mb-0.5">
                           {item.blockers}
                         </span>
                         <div
-                          className="w-3 sm:w-4 rounded-t-md bg-[#D3B42B] transition-all duration-300"
+                          className="w-3 sm:w-4 rounded-t-md bg-[#ce993e] transition-all duration-300"
                           style={{ height: `${bHeight}px` }}
                           title={`Blockers: ${item.blockers}`}
                         />

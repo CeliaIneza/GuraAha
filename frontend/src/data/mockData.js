@@ -126,10 +126,10 @@ export const XTRA = [
 ];
 
 export const GRAD = {
-  t1: 'linear-gradient(135deg,#00705D,#2E9B84)',
-  t2: 'linear-gradient(135deg,#9C7C3C,#D3B42B)',
-  t3: 'linear-gradient(135deg,#00594A,#007A66)',
-  t4: 'linear-gradient(135deg,#8B6F2E,#9C7C3C)',
+  t1: 'linear-gradient(135deg,#024e1b,#0a6c2a)',
+  t2: 'linear-gradient(135deg,#b6822b,#ce993e)',
+  t3: 'linear-gradient(135deg,#013b14,#024e1b)',
+  t4: 'linear-gradient(135deg,#996a1e,#ce993e)',
 };
 
 export const unsplashUrl = (base, width = 900) =>

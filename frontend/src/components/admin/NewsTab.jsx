@@ -290,7 +290,7 @@ export const NewsTab = ({ showToast }) => {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-6 py-4 border-b border-brand-line flex items-center justify-between bg-brand-bg-soft/50">
-              <span className="inline-block px-3 py-1 rounded-full bg-[#E0F2EE] text-[#00594A] text-xs font-bold">
+              <span className="inline-block px-3 py-1 rounded-full bg-[#E7F2EA] text-[#024e1b] text-xs font-bold">
                 {viewingArticle.topic || viewingArticle.tag || viewingArticle.category || 'Market'}
               </span>
               <button
@@ -506,7 +506,7 @@ export const NewsTab = ({ showToast }) => {
                   type="checkbox"
                   checked={form.isPublished}
                   onChange={(e) => setForm((p) => ({ ...p, isPublished: e.target.checked }))}
-                  className="accent-[#007A66]"
+                  className="accent-[#024e1b]"
                 />
                 <span className="text-xs font-semibold text-brand-ink">
                   Publish immediately on News page

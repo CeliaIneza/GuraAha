@@ -11,6 +11,7 @@ import { authenticate } from "../middleware/authenticate";
 import { requireRole } from "../middleware/authorize";
 import { createAdminSchema } from "../validators/auth.validator";
 import { AdminService } from "../services/admin.service";
+import { AnalyticsController } from "../controllers/analytics.controller";
 
 const router = Router();
 
@@ -20,9 +21,11 @@ const adminRepository = new AdminRepository();
 const tokenService = new TokenService(userRepository, refreshTokenRepository);
 const adminService = new AdminService(userRepository, tokenService, adminRepository);
 const adminController = new AdminController(adminService);
+const analyticsController = new AnalyticsController();
 
 router.post('/setup', validate(createAdminSchema), adminController.createAdmin);
 
+router.get('/analytics', authenticate, requireRole('ADMIN'), analyticsController.getAdminAnalytics);
 router.get('/blockers', authenticate, requireRole('ADMIN'), adminController.getBlockers);
 router.get('/blockers/history', authenticate, requireRole('ADMIN'), adminController.getBlockerHistory);
 router.get('/listings', authenticate, requireRole('ADMIN'), adminController.getListings);

@@ -132,6 +132,14 @@ export class ListingService {
             ownerName: input.ownerName ?? null,
             ownerPhone: input.ownerPhone ?? null,
             ownershipDocumentPath: input.ownershipDocumentPath ?? null,
+            bedrooms: input.bedrooms ?? null,
+            bathrooms: input.bathrooms ?? null,
+            garages: input.garages ?? null,
+            features: input.features ?? [],
+            videoUrl: input.videoUrl ?? null,
+            latitude: input.latitude ?? null,
+            longitude: input.longitude ?? null,
+            mapZoom: input.mapZoom ?? 15,
             status: userRole === 'ADMIN' ? (input.status || 'APPROVED').toUpperCase() : 'PENDING',
             isFeatured: userRole === 'ADMIN' ? Boolean(input.isFeatured) : false,
             isDisabled: userRole === 'ADMIN' ? Boolean(input.isDisabled) : false,
@@ -520,7 +528,33 @@ export class ListingService {
             }
         }
 
+        if (listing.video_url && String(listing.video_url).startsWith('listing-videos/')) {
+            const videoDiskPath = path.resolve(UPLOAD_ROOT, listing.video_url);
+            if (videoDiskPath.startsWith(UPLOAD_ROOT)) {
+                await fs.unlink(videoDiskPath).catch(() => {});
+            }
+        }
+
         return deleted;
+    }
+
+    async setVideo(listingId: string, userId: string, filePath: string | null, userRole = 'BLOCKER') {
+        const listing = await this.listingRepository.findByIdWithOwner(listingId);
+        if (!listing) {
+            throw new Error('Listing not found');
+        }
+        if (userRole !== 'ADMIN' && listing.owner_user_id !== userId) {
+            throw new Error('You do not own this listing');
+        }
+
+        if (listing.video_url && String(listing.video_url).startsWith('listing-videos/')) {
+            const oldPath = path.resolve(UPLOAD_ROOT, listing.video_url);
+            if (oldPath.startsWith(UPLOAD_ROOT)) {
+                await fs.unlink(oldPath).catch(() => {});
+            }
+        }
+
+        return this.listingRepository.setVideoUrl(listingId, filePath);
     }
 
     async addPhoto(listingId: string, userId: string, filePath: string, sortOrder?: number, userRole = 'BLOCKER') {

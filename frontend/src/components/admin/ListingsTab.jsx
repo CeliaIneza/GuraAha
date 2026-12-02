@@ -16,6 +16,8 @@ import {
 } from '../../utils/listing';
 import { useApp } from '../../context/AppContext';
 import { listingsApi } from '../../api/listings';
+import { PropertyMap } from '../PropertyMap';
+import { getYouTubeEmbedUrl, isYouTubeUrl } from '../../utils/video';
 import {
   FileCheck,
   Check,
@@ -30,6 +32,11 @@ import {
   ChevronRight,
   Upload,
   Loader2,
+  BedDouble,
+  Bath,
+  Car,
+  Film,
+  MapPin,
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { RowActions } from './RowActions';
@@ -58,7 +65,7 @@ export const ListingsTab = ({
   onDelete,
   showToast,
 }) => {
-  const { getDistrictHighlight, categories } = useApp();
+  const { getDistrictHighlight, categories, features: featureCatalog, tFeature } = useApp();
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [dealFilter, setDealFilter] = useState('ALL');
   const [selectedListing, setSelectedListing] = useState(null);
@@ -77,6 +84,14 @@ export const ListingsTab = ({
     priceRwf: '',
     sizeValue: '',
     sizeUnit: 'SQM',
+    bedrooms: '',
+    bathrooms: '',
+    garages: '',
+    features: [],
+    videoUrl: '',
+    latitude: null,
+    longitude: null,
+    mapZoom: null,
     upiNumber: '',
     ownerName: '',
     ownerPhone: '',
@@ -93,6 +108,7 @@ export const ListingsTab = ({
   const [editPhotos, setEditPhotos] = useState([]);
   const [savingEdit, setSavingEdit] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
 
   const openEdit = async (l) => {
     setSelectedListing(null);
@@ -112,6 +128,14 @@ export const ListingsTab = ({
       priceRwf: l.price_rwf != null ? String(l.price_rwf) : '',
       sizeValue: l.size_value != null ? String(l.size_value) : '',
       sizeUnit: l.size_unit || 'SQM',
+      bedrooms: l.bedrooms != null ? String(l.bedrooms) : '',
+      bathrooms: l.bathrooms != null ? String(l.bathrooms) : '',
+      garages: l.garages != null ? String(l.garages) : '',
+      features: Array.isArray(l.features) ? l.features : [],
+      videoUrl: l.video_url || l.videoUrl || '',
+      latitude: l.latitude != null ? Number(l.latitude) : null,
+      longitude: l.longitude != null ? Number(l.longitude) : null,
+      mapZoom: l.map_zoom != null ? Number(l.map_zoom) : null,
       upiNumber: l.upi_number || l.upi || '',
       ownerName: l.owner_name || '',
       ownerPhone: l.owner_phone || l.ownerPhone || '',
@@ -134,6 +158,47 @@ export const ListingsTab = ({
       }
     } catch {
       // keep existing photos
+    }
+  };
+
+  const handleUploadEditVideo = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !editingListing) return;
+    if (!['video/mp4', 'video/webm'].includes(file.type)) {
+      showToast?.('Only MP4 or WebM video files are supported.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 30 * 1024 * 1024) {
+      showToast?.('Video must be 30 MB or smaller.');
+      e.target.value = '';
+      return;
+    }
+    setUploadingVideo(true);
+    try {
+      const res = await listingsApi.uploadVideo(editingListing.id, file);
+      const nextUrl =
+        res?.data?.videoUrl || res?.data?.video_url || res?.data?.listing?.video_url || '';
+      setEditForm((prev) => ({ ...prev, videoUrl: nextUrl }));
+      showToast?.('Video uploaded to listing.');
+      onRefresh?.();
+    } catch (err) {
+      showToast?.(err?.message || 'Failed to upload video');
+    } finally {
+      setUploadingVideo(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleRemoveEditVideo = async () => {
+    if (!editingListing) return;
+    try {
+      await listingsApi.removeVideo(editingListing.id);
+      setEditForm((prev) => ({ ...prev, videoUrl: '' }));
+      showToast?.('Video removed from listing.');
+      onRefresh?.();
+    } catch (err) {
+      showToast?.(err?.message || 'Failed to remove video');
     }
   };
 
@@ -176,6 +241,11 @@ export const ListingsTab = ({
     if (!editingListing) return;
     setSavingEdit(true);
     try {
+      const parseOptInt = (v) => {
+        if (v === '' || v === null || v === undefined) return null;
+        const n = Number(v);
+        return Number.isInteger(n) && n >= 0 ? n : null;
+      };
       const primaryTitle = (editForm.titleEn || editForm.title || '').trim();
       const primaryDesc = (editForm.descriptionEn || editForm.description || '').trim();
       const payload = {
@@ -192,6 +262,14 @@ export const ListingsTab = ({
         priceRwf: Number(editForm.priceRwf) || 0,
         sizeValue: editForm.sizeValue !== '' ? Number(editForm.sizeValue) : null,
         sizeUnit: editForm.sizeUnit || 'SQM',
+        bedrooms: parseOptInt(editForm.bedrooms),
+        bathrooms: parseOptInt(editForm.bathrooms),
+        garages: parseOptInt(editForm.garages),
+        features: Array.isArray(editForm.features) ? editForm.features : [],
+        videoUrl: editForm.videoUrl.trim() || null,
+        latitude: editForm.latitude ?? null,
+        longitude: editForm.longitude ?? null,
+        mapZoom: editForm.mapZoom ?? null,
         upiNumber: editForm.upiNumber.trim() || null,
         ownerName: editForm.ownerName.trim() || null,
         ownerPhone: editForm.ownerPhone.trim() || null,
@@ -420,7 +498,7 @@ export const ListingsTab = ({
                           className={`inline-block px-2.5 py-0.5 rounded-full text-[10.5px] font-bold whitespace-nowrap ${
                             isRent
                               ? 'bg-[#E5ECF6] text-[#1D3559]'
-                              : 'bg-[#E0F2EE] text-[#00594A]'
+                              : 'bg-[#E7F2EA] text-[#024e1b]'
                           }`}
                         >
                           {isRent ? 'For rent' : 'For sale'}
@@ -429,7 +507,7 @@ export const ListingsTab = ({
                           {typeDisplay}
                         </div>
                       </td>
-                      <td className="py-3 px-3.5 text-xs font-bold text-brand-green-dark whitespace-nowrap">
+                      <td className="py-3 px-3.5 text-xs font-bold text-[#024e1b] whitespace-nowrap">
                         {Number(l.price_rwf || 0).toLocaleString()} RWF
                         {isRent ? ' / mo' : ''}
                       </td>
@@ -460,10 +538,10 @@ export const ListingsTab = ({
         )}
       </Panel>
 
-      {/* Full Property Detail Inspection Modal matching Screenshot #4 */}
+      {/* Full Property Detail Inspection Modal */}
       {selectedListing && (
         <div
-          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-[120] bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
           onClick={() => setSelectedListing(null)}
         >
           <div
@@ -477,7 +555,7 @@ export const ListingsTab = ({
                   <span key={`${c}-${idx}`} className="flex items-center gap-1">
                     <span
                       className={
-                        idx === crumbs.length - 1 ? 'font-bold text-brand-green-dark' : ''
+                        idx === crumbs.length - 1 ? 'font-bold text-[#024e1b]' : ''
                       }
                     >
                       {c}
@@ -498,10 +576,10 @@ export const ListingsTab = ({
               </div>
             </div>
 
-            {/* Modal Body 2-column layout identical to Screenshot #4 */}
+            {/* Modal Body 2-column layout */}
             <div className="p-6 overflow-y-auto flex-1">
               <div className="grid grid-cols-1 md:grid-cols-5 gap-8">
-                {/* Left 3 cols: Main Photo + 4 Thumbnails + Title + VIP Banner + 6 Spec Cards + About + Area Highlights */}
+                {/* Left 3 cols */}
                 <div className="md:col-span-3">
                   <div
                     className="relative w-full h-72 sm:h-80 rounded-[16px] bg-cover bg-center shadow-sm overflow-hidden bg-brand-bg-soft"
@@ -513,7 +591,7 @@ export const ListingsTab = ({
                       className={`absolute top-3.5 left-0 inline-flex items-center gap-1.5 pl-3.5 pr-4 py-1.5 rounded-r-full text-white text-xs font-extrabold uppercase tracking-wider shadow-md ${
                         isRentListing(selectedListing)
                           ? 'bg-[#2B4C7E]'
-                          : 'bg-[#007A66]'
+                          : 'bg-[#024e1b]'
                       }`}
                     >
                       {isRentListing(selectedListing) ? 'FOR RENT' : 'FOR SALE'}
@@ -530,7 +608,7 @@ export const ListingsTab = ({
                           onClick={() => setActivePhotoUrl(url)}
                           className={`h-20 rounded-xl bg-cover bg-center cursor-pointer transition-all ${
                             activePhotoUrl === url
-                              ? 'ring-3 ring-brand-green ring-offset-1'
+                              ? 'ring-3 ring-[#024e1b] ring-offset-1'
                               : 'opacity-80 hover:opacity-100'
                           }`}
                           style={{ backgroundImage: `url('${url}')` }}
@@ -545,11 +623,11 @@ export const ListingsTab = ({
 
                   {/* Category + VIP badges */}
                   <div className="flex flex-wrap items-center gap-2 mt-2.5">
-                    <span className="px-3 py-1 rounded-full bg-[#1C2A24] text-[#F3DFA2] text-xs font-bold">
+                    <span className="px-3 py-1 rounded-full bg-[#022d10] text-[#f3dfa2] text-xs font-bold">
                       {listingCategory(selectedListing)}
                     </span>
                     {selectedListing.is_vip && (
-                      <span className="px-3 py-1 rounded-full bg-[#D3B42B] text-[#1C2A24] text-xs font-extrabold">
+                      <span className="px-3 py-1 rounded-full bg-[#ce993e] text-[#022d10] text-xs font-extrabold">
                         ⭐ VIP deal
                         {selectedListing.vip_was_price_rwf
                           ? ` · was ${Number(selectedListing.vip_was_price_rwf).toLocaleString()} RWF`
@@ -605,7 +683,49 @@ export const ListingsTab = ({
                         {blockerLabel(selectedListing)}
                       </b>
                     </div>
+                    {selectedListing.bedrooms != null && (
+                      <div className="bg-brand-bg-soft/60 rounded-xl p-3 border border-brand-line">
+                        <span className="text-xs text-brand-ink-soft flex items-center gap-1">
+                          <BedDouble className="w-3.5 h-3.5 text-[#024e1b]" /> Bedrooms
+                        </span>
+                        <b className="text-sm text-brand-ink">{selectedListing.bedrooms}</b>
+                      </div>
+                    )}
+                    {selectedListing.bathrooms != null && (
+                      <div className="bg-brand-bg-soft/60 rounded-xl p-3 border border-brand-line">
+                        <span className="text-xs text-brand-ink-soft flex items-center gap-1">
+                          <Bath className="w-3.5 h-3.5 text-[#024e1b]" /> Bathrooms
+                        </span>
+                        <b className="text-sm text-brand-ink">{selectedListing.bathrooms}</b>
+                      </div>
+                    )}
+                    {selectedListing.garages != null && (
+                      <div className="bg-brand-bg-soft/60 rounded-xl p-3 border border-brand-line">
+                        <span className="text-xs text-brand-ink-soft flex items-center gap-1">
+                          <Car className="w-3.5 h-3.5 text-[#024e1b]" /> Garages
+                        </span>
+                        <b className="text-sm text-brand-ink">{selectedListing.garages}</b>
+                      </div>
+                    )}
                   </div>
+
+                  {Array.isArray(selectedListing.features) && selectedListing.features.length > 0 && (
+                    <div className="mt-4">
+                      <h4 className="text-xs font-bold text-brand-ink uppercase tracking-wider mb-2">
+                        Features
+                      </h4>
+                      <div className="flex flex-wrap gap-1.5">
+                        {selectedListing.features.map((fKey) => (
+                          <span
+                            key={fKey}
+                            className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#E7F2EA] text-[#024e1b] text-xs font-semibold"
+                          >
+                            ✓ {tFeature ? tFeature(fKey) : fKey}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {/* About this property */}
                   <div className="mt-6">
@@ -615,6 +735,51 @@ export const ListingsTab = ({
                     <p className="text-sm text-brand-ink-soft leading-relaxed">
                       {listingDescription(selectedListing, 'en') || 'No description provided.'}
                     </p>
+                  </div>
+
+                  {(selectedListing.video_url || selectedListing.videoUrl) && (() => {
+                    const rawV = selectedListing.video_url || selectedListing.videoUrl;
+                    const yt = isYouTubeUrl(rawV) ? getYouTubeEmbedUrl(rawV) : null;
+                    return (
+                      <div className="mt-6 space-y-2">
+                        <h4 className="font-bold text-sm text-brand-ink flex items-center gap-1.5">
+                          <Film className="w-4 h-4 text-[#024e1b]" />
+                          Video Tour
+                        </h4>
+                        {yt ? (
+                          <div className="aspect-video rounded-xl overflow-hidden bg-black">
+                            <iframe
+                              src={yt}
+                              title="Property Video"
+                              className="w-full h-full border-0"
+                              allowFullScreen
+                            />
+                          </div>
+                        ) : (
+                          <video
+                            src={mediaUrl(rawV)}
+                            controls
+                            className="w-full rounded-xl max-h-64 bg-black"
+                          />
+                        )}
+                      </div>
+                    );
+                  })()}
+
+                  <div className="mt-6 space-y-2">
+                    <h4 className="font-bold text-sm text-brand-ink flex items-center gap-1.5">
+                      <MapPin className="w-4 h-4 text-[#024e1b]" />
+                      Property Map Location
+                    </h4>
+                    <PropertyMap
+                      latitude={selectedListing.latitude}
+                      longitude={selectedListing.longitude}
+                      zoom={selectedListing.map_zoom || selectedListing.mapZoom}
+                      district={districtName}
+                      province={loc.province || selectedListing.prov}
+                      title={listingTitle(selectedListing, 'en')}
+                      height="240px"
+                    />
                   </div>
 
                   {/* Area investment highlights */}
@@ -646,7 +811,7 @@ export const ListingsTab = ({
                     </div>
 
                     {/* Blocker Contact Card */}
-                    <div className="p-4 rounded-xl bg-[#E0F2EE]/70 border border-brand-green/40 space-y-1">
+                    <div className="p-4 rounded-xl bg-[#E7F2EA]/80 border border-[#024e1b]/35 space-y-1">
                       <div className="text-xs font-bold text-brand-ink">
                         🔓 Blocker (agent) contact
                       </div>
@@ -664,7 +829,7 @@ export const ListingsTab = ({
                         ·{' '}
                         <a
                           href={`tel:${selectedListing.blocker_phone || '+250788456210'}`}
-                          className="underline font-semibold text-brand-green-dark"
+                          className="underline font-semibold text-[#024e1b]"
                         >
                           Call
                         </a>{' '}
@@ -675,7 +840,7 @@ export const ListingsTab = ({
                           ).replace(/\D/g, '')}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="underline font-semibold text-brand-green-dark"
+                          className="underline font-semibold text-[#024e1b]"
                         >
                           WhatsApp
                         </a>
@@ -683,7 +848,7 @@ export const ListingsTab = ({
                     </div>
 
                     {/* Owner Contact Card */}
-                    <div className="p-4 rounded-xl bg-[#E0F2EE]/70 border border-brand-green/40 space-y-1">
+                    <div className="p-4 rounded-xl bg-[#E7F2EA]/80 border border-[#024e1b]/35 space-y-1">
                       <div className="text-xs font-bold text-brand-ink">
                         🔓 Owner contact
                       </div>
@@ -855,7 +1020,7 @@ export const ListingsTab = ({
                 <StatusBadge status={editingListing.status} />
                 {editingListing.status === 'APPROVED' && (
                   <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    Live / Public — changes take effect immediately
+                    Live / Public changes take effect immediately
                   </span>
                 )}
               </div>
@@ -940,13 +1105,17 @@ export const ListingsTab = ({
                     onChange={(e) => {
                       const nextCat = e.target.value;
                       const found = (categories || []).find(
-                        (c) => (c.name || c.cat) === nextCat
+                        (c) => (c.name_en || c.name || c.cat) === nextCat
                       );
-                      const subs = found?.sub_types || found?.subs || [];
+                      const subs = found?.subtypes || found?.subTypes || found?.sub_types || found?.subs || [];
+                      const firstSub = subs[0];
                       setEditForm({
                         ...editForm,
                         category: nextCat,
-                        subType: subs[0] || editForm.subType,
+                        subType:
+                          typeof firstSub === 'string'
+                            ? firstSub
+                            : firstSub?.name_en || editForm.subType,
                       });
                     }}
                     className="w-full h-10 px-3 rounded-[9px] border border-brand-line bg-white text-sm text-brand-ink"
@@ -954,14 +1123,14 @@ export const ListingsTab = ({
                     {(categories && categories.length > 0
                       ? categories
                       : [
-                          { name: 'Plots' },
-                          { name: 'Residential' },
-                          { name: 'Commercial' },
-                          { name: 'Apartments' },
-                          { name: 'Farms' },
+                          { name_en: 'Plots' },
+                          { name_en: 'Residential' },
+                          { name_en: 'Commercial' },
+                          { name_en: 'Apartments' },
+                          { name_en: 'Farms' },
                         ]
                     ).map((c) => {
-                      const name = c.name || c.cat;
+                      const name = c.name_en || c.name || c.cat;
                       return (
                         <option key={name} value={name}>
                           {name}
@@ -1057,6 +1226,85 @@ export const ListingsTab = ({
                 </div>
               </div>
 
+              {/* Optional Bedrooms, Bathrooms, Garages + Features */}
+              <div className="p-4 rounded-xl border border-brand-line bg-white space-y-3">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-brand-ink-soft">
+                  Optional Rooms &amp; Features (leave blank for plots/land)
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="flex items-center gap-1.5 text-xs font-bold text-brand-ink mb-1">
+                      <BedDouble className="w-3.5 h-3.5 text-[#024e1b]" /> Bedrooms
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={editForm.bedrooms}
+                      onChange={(e) => setEditForm({ ...editForm, bedrooms: e.target.value })}
+                      placeholder="Optional"
+                      className="w-full h-10 px-3 rounded-[9px] border border-brand-line text-sm text-brand-ink"
+                    />
+                  </div>
+                  <div>
+                    <label className="flex items-center gap-1.5 text-xs font-bold text-brand-ink mb-1">
+                      <Bath className="w-3.5 h-3.5 text-[#024e1b]" /> Bathrooms
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={editForm.bathrooms}
+                      onChange={(e) => setEditForm({ ...editForm, bathrooms: e.target.value })}
+                      placeholder="Optional"
+                      className="w-full h-10 px-3 rounded-[9px] border border-brand-line text-sm text-brand-ink"
+                    />
+                  </div>
+                  <div>
+                    <label className="flex items-center gap-1.5 text-xs font-bold text-brand-ink mb-1">
+                      <Car className="w-3.5 h-3.5 text-[#024e1b]" /> Garages
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={editForm.garages}
+                      onChange={(e) => setEditForm({ ...editForm, garages: e.target.value })}
+                      placeholder="Optional"
+                      className="w-full h-10 px-3 rounded-[9px] border border-brand-line text-sm text-brand-ink"
+                    />
+                  </div>
+                </div>
+
+                {Array.isArray(featureCatalog) && featureCatalog.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {featureCatalog.map((feat) => {
+                      const featSlug = feat.slug || feat.key || feat.name_en;
+                      const active = (editForm.features || []).includes(featSlug);
+                      return (
+                        <button
+                          key={feat.id || featSlug}
+                          type="button"
+                          onClick={() =>
+                            setEditForm((prev) => ({
+                              ...prev,
+                              features: active
+                                ? prev.features.filter((f) => f !== featSlug)
+                                : [...(prev.features || []), featSlug],
+                            }))
+                          }
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer transition-colors ${
+                            active
+                              ? 'bg-[#024e1b] text-white border-[#024e1b]'
+                              : 'bg-brand-bg-soft text-brand-ink border-brand-line hover:border-[#024e1b]'
+                          }`}
+                        >
+                          {active && <Check className="w-3 h-3 text-[#ce993e]" />}
+                          {tFeature ? tFeature(featSlug) : feat.name_en}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
               {/* Rental Terms (when rent) + Owner Name + Owner Phone + Status */}
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                 {editForm.deal === 'rent' && (
@@ -1129,7 +1377,7 @@ export const ListingsTab = ({
                       onChange={(e) =>
                         setEditForm({ ...editForm, isFeatured: e.target.checked })
                       }
-                      className="rounded border-brand-line text-brand-green focus:ring-brand-green"
+                      className="rounded border-brand-line accent-[#024e1b]"
                     />
                     <span>★ Feature on Homepage</span>
                   </label>
@@ -1141,7 +1389,7 @@ export const ListingsTab = ({
                       onChange={(e) =>
                         setEditForm({ ...editForm, isVip: e.target.checked })
                       }
-                      className="rounded border-brand-line text-brand-green focus:ring-brand-green"
+                      className="rounded border-brand-line accent-[#024e1b]"
                     />
                     <span>⭐ Mark as VIP Room Deal</span>
                   </label>
@@ -1174,7 +1422,7 @@ export const ListingsTab = ({
                         onChange={(e) =>
                           setEditForm({ ...editForm, vipReason: e.target.value })
                         }
-                        placeholder="e.g. Owner relocating — urgent sale"
+                        placeholder="e.g. Owner relocating urgent sale"
                         className="w-full h-9 px-3 rounded-[9px] border border-brand-line bg-white text-sm text-brand-ink"
                       />
                     </div>
@@ -1231,6 +1479,78 @@ export const ListingsTab = ({
                 </div>
               </div>
 
+              {/* Video Tour Manager */}
+              <div className="p-4 rounded-xl border border-brand-line bg-brand-bg-soft/40 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <Film className="w-4 h-4 text-[#024e1b]" />
+                    <h4 className="text-xs font-extrabold text-brand-ink">
+                      Video Tour (YouTube URL or MP4/WebM upload)
+                    </h4>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] bg-[#024e1b] text-white text-xs font-bold cursor-pointer hover:bg-[#013b14] transition-colors">
+                      {uploadingVideo ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="w-3.5 h-3.5" />
+                      )}
+                      <span>{uploadingVideo ? 'Uploading...' : 'Upload MP4/WebM'}</span>
+                      <input
+                        type="file"
+                        accept="video/mp4,video/webm"
+                        disabled={uploadingVideo}
+                        onChange={handleUploadEditVideo}
+                        className="hidden"
+                      />
+                    </label>
+                    {editForm.videoUrl && (
+                      <button
+                        type="button"
+                        onClick={handleRemoveEditVideo}
+                        className="px-2.5 py-1.5 rounded-[9px] border border-red-200 bg-red-50 text-red-600 text-xs font-bold cursor-pointer"
+                      >
+                        Remove Video
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  value={editForm.videoUrl}
+                  onChange={(e) => setEditForm({ ...editForm, videoUrl: e.target.value })}
+                  placeholder="https://www.youtube.com/watch?v=... or uploaded path"
+                  className="w-full h-10 px-3 rounded-[9px] border border-brand-line bg-white text-xs text-brand-ink"
+                />
+              </div>
+
+              {/* Map Location Picker */}
+              <div className="p-4 rounded-xl border border-brand-line bg-brand-bg-soft/40 space-y-2.5">
+                <div className="flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4 text-[#024e1b]" />
+                  <h4 className="text-xs font-extrabold text-brand-ink">
+                    Property Location Map Pin (optional)
+                  </h4>
+                </div>
+                <PropertyMap
+                  interactive={true}
+                  latitude={editForm.latitude}
+                  longitude={editForm.longitude}
+                  zoom={editForm.mapZoom}
+                  district={editingListing.location?.district || editingListing.dist}
+                  province={editingListing.location?.province || editingListing.prov}
+                  onChange={({ latitude, longitude, mapZoom }) =>
+                    setEditForm((prev) => ({
+                      ...prev,
+                      latitude,
+                      longitude,
+                      mapZoom: mapZoom ?? prev.mapZoom,
+                    }))
+                  }
+                  height="240px"
+                />
+              </div>
+
               {/* Photos Manager */}
               <div className="p-4 rounded-xl border border-brand-line bg-brand-bg-soft/40 space-y-3">
                 <div className="flex items-center justify-between flex-wrap gap-2">
@@ -1242,7 +1562,7 @@ export const ListingsTab = ({
                       Add new photos or remove outdated ones.
                     </p>
                   </div>
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] bg-brand-green text-white text-xs font-bold cursor-pointer hover:bg-brand-green-dark transition-colors">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] bg-[#024e1b] text-white text-xs font-bold cursor-pointer hover:bg-[#013b14] transition-colors">
                     {uploadingPhoto ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (

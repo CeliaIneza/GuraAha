@@ -11,9 +11,25 @@ import { Input } from '../ui/input';
 import { Textarea } from '../ui/textarea';
 import { Button } from '../ui/button';
 import { LocationCascade } from '../LocationCascade';
+import { PropertyMap } from '../PropertyMap';
 import { listingsApi } from '../../api/listings';
 import { useApp } from '../../context/AppContext';
-import { Upload, X, Phone, ArrowRight, Loader2, AlertTriangle, FileText } from 'lucide-react';
+import { isValidVideoTourInput } from '../../utils/video';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Bath,
+  BedDouble,
+  Car,
+  Check,
+  FileText,
+  Film,
+  Loader2,
+  MapPin,
+  Phone,
+  Upload,
+  X,
+} from 'lucide-react';
 
 const errorInputClass = 'border-red-500 ring-1 ring-red-500/20';
 
@@ -33,7 +49,19 @@ const emptyForm = {
   sizeValue: '',
   sizeUnit: 'sqm',
   villageId: '',
+  provinceName: '',
+  districtName: '',
   locationComplete: false,
+  bedrooms: '',
+  bathrooms: '',
+  garages: '',
+  features: [],
+  videoMode: 'youtube', // 'youtube' | 'upload'
+  videoUrl: '',
+  videoFile: null,
+  latitude: null,
+  longitude: null,
+  mapZoom: null,
   upiNumber: '',
   ownershipDoc: null,
   ownerName: '',
@@ -45,7 +73,7 @@ const emptyForm = {
 };
 
 export const AddPropertyTab = ({ onCancel, onSuccess }) => {
-  const { categories, settings, tCat } = useApp();
+  const { categories, features: featureCatalog, settings, tCat, tFeature } = useApp();
   const [formData, setFormData] = useState(emptyForm);
   const [langTab, setLangTab] = useState('en'); // 'rw' | 'en' | 'fr'
   const [errors, setErrors] = useState({});
@@ -67,10 +95,24 @@ export const AddPropertyTab = ({ onCancel, onSuccess }) => {
     if (['titleEn', 'titleRw', 'titleFr'].includes(field)) clearError('title');
   };
 
-  const setLocation = ({ locationId, selected }) => {
+  const toggleFeature = (key) => {
+    setFormData((prev) => {
+      const exists = prev.features.includes(key);
+      return {
+        ...prev,
+        features: exists
+          ? prev.features.filter((f) => f !== key)
+          : [...prev.features, key],
+      };
+    });
+  };
+
+  const setLocation = ({ locationId, province, district, selected }) => {
     setFormData((prev) => ({
       ...prev,
       villageId: locationId,
+      provinceName: province || '',
+      districtName: district || '',
       locationComplete: !!selected?.village,
     }));
     clearError('villageId');
@@ -84,6 +126,27 @@ export const AddPropertyTab = ({ onCancel, onSuccess }) => {
     setFormData((prev) => ({ ...prev, photos: combined }));
     setPhotoPreviews(combined.map((f) => URL.createObjectURL(f)));
     clearError('photos');
+  };
+
+  const handleVideoFileSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!['video/mp4', 'video/webm'].includes(file.type)) {
+      setErrors((prev) => ({
+        ...prev,
+        video: 'Only MP4 or WebM video files are supported.',
+      }));
+      return;
+    }
+    if (file.size > 30 * 1024 * 1024) {
+      setErrors((prev) => ({
+        ...prev,
+        video: 'Video file must be 30 MB or smaller.',
+      }));
+      return;
+    }
+    clearError('video');
+    setFormData((prev) => ({ ...prev, videoFile: file, videoUrl: '' }));
   };
 
   const removePhotoAt = (idx) => {
@@ -125,6 +188,9 @@ export const AddPropertyTab = ({ onCancel, onSuccess }) => {
     if (!formData.photos || formData.photos.length < 3) {
       e.photos = `Please upload at least 3 photos (${formData.photos?.length || 0}/3 selected)`;
     }
+    if (formData.videoMode === 'youtube' && formData.videoUrl.trim() && !isValidVideoTourInput(formData.videoUrl)) {
+      e.video = 'Enter a valid YouTube URL or switch to MP4/WebM upload.';
+    }
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -137,6 +203,12 @@ export const AddPropertyTab = ({ onCancel, onSuccess }) => {
     try {
       const catLower = String(formData.category || '').toLowerCase();
       const legacyType = catLower.includes('land') ? 'land' : 'house';
+
+      const parseOptInt = (v) => {
+        if (v === '' || v === null || v === undefined) return null;
+        const n = Number(v);
+        return Number.isInteger(n) && n >= 0 ? n : null;
+      };
 
       const { data } = await listingsApi.create({
         villageId: formData.villageId,
@@ -156,6 +228,17 @@ export const AddPropertyTab = ({ onCancel, onSuccess }) => {
         priceRwf: Number(formData.priceRwf),
         sizeValue: Number(formData.sizeValue),
         sizeUnit: 'sqm',
+        bedrooms: parseOptInt(formData.bedrooms),
+        bathrooms: parseOptInt(formData.bathrooms),
+        garages: parseOptInt(formData.garages),
+        features: formData.features || [],
+        videoUrl:
+          formData.videoMode === 'youtube' && formData.videoUrl.trim()
+            ? formData.videoUrl.trim()
+            : undefined,
+        latitude: formData.latitude ?? null,
+        longitude: formData.longitude ?? null,
+        mapZoom: formData.mapZoom ?? null,
         upiNumber: formData.upiNumber || undefined,
         ownerName: formData.ownerName || undefined,
         ownerPhone: formData.ownerPhone || undefined,
@@ -167,11 +250,13 @@ export const AddPropertyTab = ({ onCancel, onSuccess }) => {
         vipReason: formData.isVip && formData.vipReason ? formData.vipReason : undefined,
       });
 
-      await Promise.all(
-        (formData.photos || []).map((file, idx) =>
-          listingsApi.addPhoto(data.id, file, idx)
-        )
+      const uploads = (formData.photos || []).map((file, idx) =>
+        listingsApi.addPhoto(data.id, file, idx)
       );
+      if (formData.videoMode === 'upload' && formData.videoFile) {
+        uploads.push(listingsApi.uploadVideo(data.id, formData.videoFile));
+      }
+      await Promise.all(uploads);
 
       const { data: mine } = await listingsApi.getMine();
       photoPreviews.forEach((u) => URL.revokeObjectURL(u));
@@ -432,6 +517,114 @@ export const AddPropertyTab = ({ onCancel, onSuccess }) => {
             )}
           </div>
 
+          {/* 4B. Optional Pin Location on Map */}
+          <div className="p-4 rounded-[12px] border border-brand-line bg-brand-bg-soft/30 space-y-2.5">
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-brand-ink">
+              <MapPin className="w-3.5 h-3.5 text-[#024e1b]" />
+              <span>Exact property pin on map</span>
+              <span className="text-brand-ink-soft font-normal">(optional)</span>
+            </label>
+            <PropertyMap
+              interactive={true}
+              latitude={formData.latitude}
+              longitude={formData.longitude}
+              zoom={formData.mapZoom}
+              district={formData.districtName}
+              province={formData.provinceName}
+              onChange={({ latitude, longitude, mapZoom }) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  latitude,
+                  longitude,
+                  mapZoom: mapZoom ?? prev.mapZoom,
+                }))
+              }
+              height="260px"
+            />
+          </div>
+
+          {/* 4C. Optional Property Details: Bedrooms, Bathrooms, Garages & Features */}
+          <div className="p-4 rounded-[12px] border border-brand-line bg-white space-y-4">
+            <div>
+              <span className="text-xs font-bold text-brand-ink uppercase tracking-wider">
+                Property Details <span className="text-brand-ink-soft font-normal lowercase">(optional leave blank for land/plots)</span>
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-2.5">
+                <div>
+                  <label className="flex items-center gap-1.5 text-xs font-semibold text-brand-ink mb-1">
+                    <BedDouble className="w-3.5 h-3.5 text-[#024e1b]" />
+                    Bedrooms
+                  </label>
+                  <Input
+                    type="number"
+                    min="0"
+                    value={formData.bedrooms}
+                    onChange={(e) => updateField('bedrooms', e.target.value)}
+                    placeholder="e.g. 4"
+                    className="rounded-[9px] h-10 pl-3 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="flex items-center gap-1.5 text-xs font-semibold text-brand-ink mb-1">
+                    <Bath className="w-3.5 h-3.5 text-[#024e1b]" />
+                    Bathrooms
+                  </label>
+                  <Input
+                    type="number"
+                    min="0"
+                    value={formData.bathrooms}
+                    onChange={(e) => updateField('bathrooms', e.target.value)}
+                    placeholder="e.g. 3"
+                    className="rounded-[9px] h-10 pl-3 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="flex items-center gap-1.5 text-xs font-semibold text-brand-ink mb-1">
+                    <Car className="w-3.5 h-3.5 text-[#024e1b]" />
+                    Garages / Parking
+                  </label>
+                  <Input
+                    type="number"
+                    min="0"
+                    value={formData.garages}
+                    onChange={(e) => updateField('garages', e.target.value)}
+                    placeholder="e.g. 2"
+                    className="rounded-[9px] h-10 pl-3 text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {Array.isArray(featureCatalog) && featureCatalog.length > 0 && (
+              <div>
+                <label className="block text-xs font-semibold text-brand-ink mb-2">
+                  Features <span className="text-brand-ink-soft font-normal">(optional select what applies)</span>
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {featureCatalog.map((feat) => {
+                    const featSlug = feat.slug || feat.key || feat.name_en;
+                    const active = formData.features.includes(featSlug);
+                    return (
+                      <button
+                        key={feat.id || featSlug}
+                        type="button"
+                        onClick={() => toggleFeature(featSlug)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                          active
+                            ? 'bg-[#024e1b] text-white border-[#024e1b] shadow-2xs'
+                            : 'bg-brand-bg-soft/60 text-brand-ink border-brand-line hover:border-[#024e1b]'
+                        }`}
+                      >
+                        {active && <Check className="w-3 h-3 text-[#ce993e]" />}
+                        <span>{tFeature ? tFeature(featSlug) : feat.name_en}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* 5. UPI number & Ownership proof (admins only) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
@@ -450,14 +643,14 @@ export const AddPropertyTab = ({ onCancel, onSuccess }) => {
               <label className="block text-xs font-semibold text-brand-ink mb-1">
                 Ownership proof (admins only)
               </label>
-              <label className="h-11 px-3 rounded-[9px] border border-brand-line bg-brand-bg-soft/40 flex items-center justify-between cursor-pointer hover:border-brand-green">
+              <label className="h-11 px-3 rounded-[9px] border border-brand-line bg-brand-bg-soft/40 flex items-center justify-between cursor-pointer hover:border-[#024e1b]">
                 <span className="text-xs text-brand-ink-soft truncate flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-brand-green shrink-0" />
+                  <FileText className="w-4 h-4 text-[#024e1b] shrink-0" />
                   {formData.ownershipDoc
                     ? formData.ownershipDoc.name
                     : 'Upload land title / mandate (private)'}
                 </span>
-                <span className="text-xs font-bold text-brand-green shrink-0 ml-2">Browse</span>
+                <span className="text-xs font-bold text-[#024e1b] shrink-0 ml-2">Browse</span>
                 <input
                   type="file"
                   accept=".pdf,.jpg,.jpeg,.png"
@@ -479,8 +672,8 @@ export const AddPropertyTab = ({ onCancel, onSuccess }) => {
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <label className="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 bg-white border border-brand-line rounded-[9px] text-xs font-semibold text-brand-ink shadow-2xs hover:border-brand-green hover:text-brand-green transition-all">
-                  <Upload className="w-3.5 h-3.5 text-brand-green" />
+                <label className="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 bg-white border border-brand-line rounded-[9px] text-xs font-semibold text-brand-ink shadow-2xs hover:border-[#024e1b] hover:text-[#024e1b] transition-all">
+                  <Upload className="w-3.5 h-3.5 text-[#024e1b]" />
                   <span>Select property photos (min 3)</span>
                   <input
                     type="file"
@@ -508,7 +701,7 @@ export const AddPropertyTab = ({ onCancel, onSuccess }) => {
                         className="w-full h-full object-cover"
                       />
                       {i === 0 && (
-                        <span className="absolute bottom-1 left-1 bg-brand-green text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
+                        <span className="absolute bottom-1 left-1 bg-[#024e1b] text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
                           Cover
                         </span>
                       )}
@@ -527,6 +720,83 @@ export const AddPropertyTab = ({ onCancel, onSuccess }) => {
             {errors.photos && (
               <p className="text-xs text-red-600 font-medium mt-1">{errors.photos}</p>
             )}
+          </div>
+
+          {/* 6B. Optional Video Tour (YouTube Link or MP4/WebM upload <= 30 MB) */}
+          <div className="p-4 rounded-[12px] border border-brand-line bg-brand-bg-soft/30 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-brand-ink">
+                <Film className="w-3.5 h-3.5 text-[#024e1b]" />
+                <span>Property Video Tour</span>
+                <span className="text-brand-ink-soft font-normal">(optional)</span>
+              </label>
+              <div className="inline-flex rounded-[8px] border border-brand-line bg-white p-0.5 gap-0.5">
+                <button
+                  type="button"
+                  onClick={() => updateField('videoMode', 'youtube')}
+                  className={`px-2.5 py-1 rounded-[6px] text-xs font-bold cursor-pointer transition-colors ${
+                    formData.videoMode === 'youtube'
+                      ? 'bg-[#024e1b] text-white'
+                      : 'text-brand-ink-soft hover:text-brand-ink'
+                  }`}
+                >
+                  YouTube link
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateField('videoMode', 'upload')}
+                  className={`px-2.5 py-1 rounded-[6px] text-xs font-bold cursor-pointer transition-colors ${
+                    formData.videoMode === 'upload'
+                      ? 'bg-[#024e1b] text-white'
+                      : 'text-brand-ink-soft hover:text-brand-ink'
+                  }`}
+                >
+                  Upload MP4 / WebM
+                </button>
+              </div>
+            </div>
+
+            {formData.videoMode === 'youtube' ? (
+              <Input
+                value={formData.videoUrl}
+                onChange={(e) => {
+                  updateField('videoUrl', e.target.value);
+                  clearError('video');
+                }}
+                placeholder="https://www.youtube.com/watch?v=..."
+                className={`rounded-[9px] h-10 pl-3 text-sm bg-white ${
+                  errors.video ? errorInputClass : ''
+                }`}
+              />
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-dashed border-brand-line rounded-[9px] p-3">
+                <label className="cursor-pointer inline-flex items-center gap-2 px-3 py-1.5 bg-brand-bg-soft border border-brand-line rounded-[8px] text-xs font-semibold text-brand-ink hover:border-[#024e1b]">
+                  <Upload className="w-3.5 h-3.5 text-[#024e1b]" />
+                  <span>Choose MP4 or WebM (max 30 MB)</span>
+                  <input
+                    type="file"
+                    accept="video/mp4,video/webm"
+                    onChange={handleVideoFileSelect}
+                    className="hidden"
+                  />
+                </label>
+                {formData.videoFile ? (
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#024e1b]">
+                    <span className="truncate max-w-[200px]">{formData.videoFile.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => setFormData((prev) => ({ ...prev, videoFile: null }))}
+                      className="text-red-600 hover:underline cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <span className="text-xs text-brand-ink-soft">No video selected</span>
+                )}
+              </div>
+            )}
+            {errors.video && <p className="text-xs text-red-600 font-medium">{errors.video}</p>}
           </div>
 
           {/* 7. Owner name (hidden) & Owner phone (hidden · unlock fee) */}
@@ -559,13 +829,13 @@ export const AddPropertyTab = ({ onCancel, onSuccess }) => {
           </div>
 
           {/* 8. ⭐ List as VIP exclusive deal */}
-          <div className="p-4 rounded-[12px] bg-[#FFFDF2] border border-[#D3B42B] space-y-3">
+          <div className="p-4 rounded-[12px] bg-[#FFFDF6] border border-[#ce993e] space-y-3">
             <label className="flex items-start gap-2.5 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={Boolean(formData.isVip)}
                 onChange={(e) => updateField('isVip', e.target.checked)}
-                className="mt-1 w-4 h-4 rounded accent-[#007A66] cursor-pointer"
+                className="mt-1 w-4 h-4 rounded accent-[#024e1b] cursor-pointer"
               />
               <span className="text-xs sm:text-sm text-brand-ink leading-relaxed">
                 <strong>⭐ List as VIP exclusive deal.</strong> Shown only to VIP subscribers for{' '}
