@@ -48,6 +48,8 @@ export default {
         "brand-earth": "var(--earth)",
         "brand-earth-dark": "var(--earth-dark)",
         "brand-gold": "var(--gold)",
+        "brand-gold-dark": "var(--gold-dark)",
+        "brand-gold-light": "var(--gold-light)",
         "brand-bg-soft": "var(--bg-soft)",
         "brand-line": "var(--line)",
         "brand-pale": "var(--green-pale)",

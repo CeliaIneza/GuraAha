@@ -12,6 +12,11 @@ export const BACKEND_ORIGIN = rawApiUrl
 export const ACCESS_KEY = 'guraaha_access_token';
 export const REFRESH_KEY = 'guraaha_refresh_token';
 export const USER_KEY = 'guraaha_user';
+export const ACTIVITY_KEY = 'guraaha_last_activity_at';
+
+export function touchActivity() {
+  safeStorage.setItem(ACTIVITY_KEY, String(Date.now()));
+}
 
 // Safe cross-browser storage fallback (handles Safari Private Mode, iOS/Android WebViews, strict tracking prevention)
 const memoryStore = new Map();
@@ -116,6 +121,7 @@ export async function api(path, options = {}) {
   const token = getAccessToken();
   if (token) {
     headers.Authorization = `Bearer ${token}`;
+    touchActivity();
   } else if (auth) {
     throw new Error('Please log in to continue');
   }

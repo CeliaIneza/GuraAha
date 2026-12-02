@@ -191,7 +191,7 @@ export const MyPropertiesTab = ({
                         className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           isRent
                             ? 'bg-[#E5ECF6] text-[#1D3559]'
-                            : 'bg-[#E0F2EE] text-[#00594A]'
+                            : 'bg-[#E7F2EA] text-[#024e1b]'
                         }`}
                       >
                         {isRent ? 'For rent' : 'For sale'}

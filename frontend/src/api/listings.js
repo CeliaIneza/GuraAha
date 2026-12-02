@@ -23,6 +23,13 @@ export const listingsApi = {
     form.append('sortOrder', String(sortOrder));
     return api(`/listings/${id}/photos`, { method: 'POST', body: form, form: true, auth: true });
   },
+  uploadVideo: (id, file) => {
+    const form = new FormData();
+    form.append('video', file);
+    return api(`/listings/${id}/video`, { method: 'POST', body: form, form: true, auth: true });
+  },
+  removeVideo: (id) =>
+    api(`/listings/${id}/video`, { method: 'DELETE', auth: true }),
   getPending: () => api('/listings/admin/pending', { auth: true }),
   getPendingVip: () => api('/listings/admin/pending-vip', { auth: true }),
   approve: (id) => api(`/listings/${id}/approve`, { method: 'PATCH', auth: true }),

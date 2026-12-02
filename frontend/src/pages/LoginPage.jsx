@@ -1,20 +1,22 @@
 import React, { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import { PasswordInput } from '../components/PasswordInput';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
-import { AlertCircle, LogOut } from 'lucide-react';
+import { AlertCircle, LogOut, ShieldAlert } from 'lucide-react';
 
 export const LoginPage = () => {
   const { user, login, logout } = useAuth();
   const { t, openMoMo } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const from = location.state?.from || '';
   const autoOpenMoMo = location.state?.autoOpenMoMo || null;
+  const isInactivityRedirect = searchParams.get('reason') === 'inactivity';
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -94,6 +96,16 @@ export const LoginPage = () => {
 
           <form onSubmit={handleSubmit} noValidate>
             <CardContent className="p-6 sm:p-8 pt-4 space-y-4">
+              {isInactivityRedirect && !user && (
+                <div className="flex items-start gap-2.5 p-3.5 rounded-[9px] bg-[#FFF8EA] border border-[#ce993e] text-[#78510d] text-xs sm:text-sm font-medium">
+                  <ShieldAlert className="w-4 h-4 text-[#b6822b] shrink-0 mt-0.5" />
+                  <span className="leading-snug">
+                    {t('inactivity_logout_msg') ||
+                      'You were automatically logged out due to inactivity. Please log in again.'}
+                  </span>
+                </div>
+              )}
+
               {user && !error && (
                 <div className="flex flex-col gap-2.5 p-3.5 rounded-[9px] bg-red-50 border border-red-200 text-red-700 text-xs sm:text-sm font-medium">
                   <div className="flex items-start gap-2.5">

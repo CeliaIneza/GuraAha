@@ -12,12 +12,13 @@ import {
   listingPrice,
   listingSubType,
 } from '../utils/listing';
+import { localizeLocationName } from '../utils/locationLocalization';
 import { Filter, RotateCcw, Search, ChevronDown, ChevronUp } from 'lucide-react';
 
 const LEVELS = ['lbl_province', 'lbl_district', 'lbl_sector', 'lbl_cell', 'lbl_village'];
 
 export const BrowsePage = () => {
-  const { t, tCat, categories } = useApp();
+  const { lang, t, tCat, categories } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
   const [rawListings, setRawListings] = useState(initialListings);
   const [loading, setLoading] = useState(true);
@@ -276,7 +277,7 @@ export const BrowsePage = () => {
                     <option value="">All</option>
                     {list.map((o) => (
                       <option key={o.id} value={o.id}>
-                        {o.name}
+                        {i === 0 ? localizeLocationName(o.name, lang) : o.name}
                       </option>
                     ))}
                   </select>

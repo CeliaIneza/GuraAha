@@ -247,8 +247,8 @@ export const DashboardPage = () => {
         />
 
         <SidebarInset className="flex-1 flex flex-col h-full min-w-0 overflow-y-auto bg-dashboard">
-          {/* Mobile sidebar trigger only when sidebar is collapsed on phone */}
-          <div className="md:hidden p-3 bg-white border-b border-brand-line flex items-center gap-2">
+          {/* Mobile & tablet sidebar trigger when drawer is collapsed (<1024px) */}
+          <div className="lg:hidden p-3 bg-white border-b border-brand-line flex items-center gap-2">
             <SidebarTrigger className="h-9 w-9 rounded-[9px] border border-brand-line hover:bg-brand-bg-soft" />
             <span className="text-sm font-bold text-brand-ink">
               {isBlocker ? 'Blocker Dashboard' : 'My Account & Profile'}

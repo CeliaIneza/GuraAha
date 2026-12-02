@@ -57,7 +57,7 @@ function VipDealCard({ listing, isVipMember, onJoin }) {
       {/* Badges */}
       {discount != null && (
         <div className="absolute top-2 left-2 z-10">
-          <span className="bg-[#007A66] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+          <span className="bg-[#024e1b] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
             -{discount}% · VIP price
           </span>
         </div>
@@ -71,7 +71,7 @@ function VipDealCard({ listing, isVipMember, onJoin }) {
       )}
 
       {/* Image / blurred preview */}
-      <div className="relative h-44 overflow-hidden bg-gradient-to-br from-[#0F2C26]/30 to-amber-700/20">
+      <div className="relative h-44 overflow-hidden bg-gradient-to-br from-[#022d10]/30 to-[#ce993e]/25">
         {coverUrl && (
           <img
             src={coverUrl}
@@ -88,8 +88,8 @@ function VipDealCard({ listing, isVipMember, onJoin }) {
       <div className="p-4">
         <div className="flex items-center justify-between gap-1.5 mb-1">
           <div className="flex items-center gap-1.5">
-            <span className="text-[#007A66] text-sm">{isVipMember ? '⭐' : '🔒'}</span>
-            <span className="text-xs font-bold text-[#007A66]">
+            <span className="text-[#024e1b] text-sm">{isVipMember ? '⭐' : '🔒'}</span>
+            <span className="text-xs font-bold text-[#024e1b]">
               {isVipMember ? 'VIP Exclusive' : 'VIP members only'}
             </span>
           </div>
@@ -110,7 +110,7 @@ function VipDealCard({ listing, isVipMember, onJoin }) {
           <>
             <button
               onClick={onJoin}
-              className="w-full py-2 bg-[#007A66] hover:bg-[#005a4d] text-white font-bold rounded-xl text-sm transition-colors cursor-pointer"
+              className="w-full py-2 bg-[#024e1b] hover:bg-[#013b14] text-white font-bold rounded-xl text-sm transition-colors cursor-pointer"
             >
               Join to reveal
             </button>
@@ -122,7 +122,7 @@ function VipDealCard({ listing, isVipMember, onJoin }) {
         ) : (
           <Link
             to={`/listing/${listing.id}`}
-            className="block w-full py-2 bg-[#007A66] hover:bg-[#005a4d] text-white font-bold rounded-xl text-sm transition-colors text-center"
+            className="block w-full py-2 bg-[#024e1b] hover:bg-[#013b14] text-white font-bold rounded-xl text-sm transition-colors text-center"
           >
             View listing →
           </Link>
@@ -203,28 +203,28 @@ export const VipRoomPage = () => {
     <div className="min-h-screen bg-white">
 
       {/* ── Hero ─────────────────────────────────────────────────────────── */}
-      <section className="relative bg-[#1A2E1E] overflow-hidden">
+      <section className="relative bg-gradient-to-br from-[#022d10] via-[#024e1b] to-[#013b14] overflow-hidden">
         {/* Star decoration */}
         <div className="absolute right-0 top-0 h-full w-1/2 opacity-10 pointer-events-none" aria-hidden="true">
           <svg viewBox="0 0 400 400" className="w-full h-full" fill="none">
             <polygon
               points="200,20 240,160 390,160 265,245 310,390 200,310 90,390 135,245 10,160 160,160"
-              fill="#007A66"
+              fill="#ce993e"
             />
           </svg>
         </div>
 
         <div className="relative max-w-5xl mx-auto px-6 sm:px-10 py-12 sm:py-16">
           {/* Badge */}
-          <div className="inline-flex items-center gap-1.5 bg-[#007A66]/20 border border-[#007A66]/40 text-[#007A66] text-xs font-bold px-3 py-1 rounded-full mb-5 uppercase tracking-wider">
-            <Star className="w-3 h-3 fill-[#007A66]" />
+          <div className="inline-flex items-center gap-1.5 bg-[#ce993e]/20 border border-[#ce993e]/50 text-[#f3dfa2] text-xs font-bold px-3 py-1 rounded-full mb-5 uppercase tracking-wider">
+            <Star className="w-3 h-3 fill-[#ce993e] text-[#ce993e]" />
             VIP Subscribers Only
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold text-white leading-tight mb-4">
             The VIP Room: hidden, cheap<br className="hidden sm:block" /> and pre-launch deals
           </h1>
-          <p className="text-gray-400 text-base sm:text-lg max-w-xl leading-relaxed mb-8">
+          <p className="text-white/85 text-base sm:text-lg max-w-xl leading-relaxed mb-8">
             Blockers and owners who want a fast, discreet sale list here first. VIP members see
             these properties 7 days before the public, often at below-market prices.
           </p>
@@ -232,25 +232,25 @@ export const VipRoomPage = () => {
           {/* Feature pills */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-10">
             {[
-              { icon: <Zap className="w-4 h-4 text-[#007A66]" />, title: 'Early access', desc: 'New listings 7 days before they go public' },
-              { icon: <TrendingDown className="w-4 h-4 text-[#007A66]" />, title: 'Below-market prices', desc: 'Owners accept a discount for a quick, quiet sale' },
-              { icon: <Lock className="w-4 h-4 text-[#007A66]" />, title: 'Free contact unlocks', desc: 'No 100 / 200 RWF fee on VIP deals' },
-              { icon: <Bell className="w-4 h-4 text-[#007A66]" />, title: 'Deal alerts', desc: 'Instant SMS / WhatsApp when a deal drops in your district' },
+              { icon: <Zap className="w-4 h-4 text-[#ce993e]" />, title: 'Early access', desc: 'New listings 7 days before they go public' },
+              { icon: <TrendingDown className="w-4 h-4 text-[#ce993e]" />, title: 'Below-market prices', desc: 'Owners accept a discount for a quick, quiet sale' },
+              { icon: <Lock className="w-4 h-4 text-[#ce993e]" />, title: 'Free contact unlocks', desc: 'No 100 / 200 RWF fee on VIP deals' },
+              { icon: <Bell className="w-4 h-4 text-[#ce993e]" />, title: 'Deal alerts', desc: 'Instant Email & WhatsApp when a deal drops in your district' },
             ].map((f) => (
-              <div key={f.title} className="bg-white/10 rounded-xl p-3">
+              <div key={f.title} className="bg-white/10 border border-white/15 rounded-xl p-3">
                 <div className="flex items-center gap-1.5 mb-1">
                   {f.icon}
-                  <span className="text-xs font-bold text-[#007A66]">{f.title}</span>
+                  <span className="text-xs font-bold text-[#f3dfa2]">{f.title}</span>
                 </div>
-                <p className="text-xs text-gray-400 leading-relaxed">{f.desc}</p>
+                <p className="text-xs text-white/80 leading-relaxed">{f.desc}</p>
               </div>
             ))}
           </div>
 
           {/* CTA */}
           {isVipMember ? (
-            <div className="inline-flex items-center gap-2 bg-[#007A66]/30 border border-green-500/40 text-green-400 text-sm font-bold px-5 py-2.5 rounded-xl">
-              <Star className="w-4 h-4 fill-green-400" />
+            <div className="inline-flex items-center gap-2 bg-[#ce993e]/20 border border-[#ce993e]/50 text-[#f3dfa2] text-sm font-bold px-5 py-2.5 rounded-xl">
+              <Star className="w-4 h-4 fill-[#ce993e] text-[#ce993e]" />
               {vipStatus?.isActive
                 ? `VIP Active · ${vipStatus.remainingDays ?? 0} days left`
                 : 'VIP Room · Admin Access Active'}
@@ -259,12 +259,12 @@ export const VipRoomPage = () => {
             <div className="flex items-center gap-4 flex-wrap">
               <button
                 onClick={handleJoin}
-                className="bg-[#007A66] hover:bg-[#005a4d] text-white font-bold px-6 py-3 rounded-xl text-base shadow-lg transition-colors"
+                className="bg-[#ce993e] hover:bg-[#dcb163] text-[#022d10] font-bold px-6 py-3 rounded-xl text-base shadow-lg transition-colors cursor-pointer"
               >
                 Join the VIP Room from {weeklyPrice.toLocaleString()} RWF / week
               </button>
-              <p className="text-gray-500 text-sm">
-                412 members · cancel any time · pay by MoMo
+              <p className="text-white/75 text-sm">
+                Cancel any time · pay by MoMo
               </p>
             </div>
           )}

@@ -342,4 +342,46 @@ export class ListingController {
       });
     }
   };
+
+  uploadVideo = async (req: Request, res: Response) => {
+    try {
+      const filePath = req.file ? `listing-videos/${req.file.filename}` : null;
+      if (!filePath) {
+        return res.status(400).json({ message: "MP4 or WebM video file is required" });
+      }
+      const updated = await this.listingService.setVideo(
+        String(req.params.id),
+        req.user.id,
+        filePath,
+        req.user.role
+      );
+      return res.status(200).json({
+        message: "Video tour uploaded",
+        data: { videoUrl: updated?.video_url || filePath, listing: updated },
+      });
+    } catch (error) {
+      return res.status(400).json({
+        message: error instanceof Error ? error.message : "Failed to upload video tour",
+      });
+    }
+  };
+
+  removeVideo = async (req: Request, res: Response) => {
+    try {
+      const updated = await this.listingService.setVideo(
+        String(req.params.id),
+        req.user.id,
+        null,
+        req.user.role
+      );
+      return res.status(200).json({
+        message: "Video tour removed",
+        data: updated,
+      });
+    } catch (error) {
+      return res.status(400).json({
+        message: error instanceof Error ? error.message : "Failed to remove video tour",
+      });
+    }
+  };
 }

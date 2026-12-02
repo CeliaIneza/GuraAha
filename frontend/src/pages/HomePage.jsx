@@ -2,22 +2,26 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { ListingCard } from '../components/ListingCard';
+import { FeaturedSlideshow } from '../components/FeaturedSlideshow';
 import { listingsApi } from '../api/listings';
 import { locationsApi } from '../api/locations';
 import { newsApi } from '../api/news';
-import { initialListings, initialNews } from '../data/translations';
+import { initialNews } from '../data/translations';
+import { localizeLocationName } from '../utils/locationLocalization';
 import {
   isFeaturedListing,
   listingCategory,
   mediaUrl,
 } from '../utils/listing';
-import { Search } from 'lucide-react';
+import { Search, Sparkles } from 'lucide-react';
 
 export const HomePage = () => {
   const { lang, t, tCat, categories, settings, liveStats } = useApp();
   const navigate = useNavigate();
 
-  const [allListings, setAllListings] = useState(initialListings);
+  const [allListings, setAllListings] = useState([]);
+  const [featuredApiListings, setFeaturedApiListings] = useState([]);
+  const [featuredLoaded, setFeaturedLoaded] = useState(false);
   const [newsItems, setNewsItems] = useState(initialNews);
   const [provinces, setProvinces] = useState([]);
   const [districts, setDistricts] = useState([]);
@@ -42,6 +46,14 @@ export const HomePage = () => {
         setAllListings(Array.isArray(data) ? data : []);
       })
       .catch(() => setAllListings([]));
+
+    listingsApi
+      .listApproved({ featured: 'true', pageSize: 20 })
+      .then(({ data }) => {
+        setFeaturedApiListings(Array.isArray(data) ? data : []);
+      })
+      .catch(() => setFeaturedApiListings([]))
+      .finally(() => setFeaturedLoaded(true));
 
     newsApi
       .getAll()
@@ -95,21 +107,20 @@ export const HomePage = () => {
     [allListings]
   );
 
-  // Featured listings (at least settings.homeFeaturedMin = 3, topped up with newest if fewer)
+  // Strictly Featured listings ONLY (never backfilled with non-featured listings)
   const featuredListings = useMemo(() => {
-    const minCount = Number(settings.homeFeaturedMin) || 3;
-    const explicitFeatured = publicListings.filter((l) => isFeaturedListing(l));
-    const result = [...explicitFeatured];
-    if (result.length < minCount) {
-      for (const item of publicListings) {
-        if (!result.some((r) => r.id === item.id)) {
-          result.push(item);
-        }
-        if (result.length >= minCount) break;
-      }
+    const merged = [...featuredApiListings, ...publicListings];
+    const seen = new Set();
+    const out = [];
+    for (const item of merged) {
+      if (!item || !item.id || seen.has(item.id)) continue;
+      if (item.vip || item.is_vip || item.isVip) continue;
+      if (!isFeaturedListing(item)) continue;
+      seen.add(item.id);
+      out.push(item);
     }
-    return result;
-  }, [publicListings, settings.homeFeaturedMin]);
+    return out;
+  }, [featuredApiListings, publicListings]);
 
   // Latest listings (at least settings.homeLatestCount = 6)
   const latestListings = useMemo(() => {
@@ -144,11 +155,11 @@ export const HomePage = () => {
 
   return (
     <div className="min-h-screen bg-[#F6F5F0]">
-      {/* Hero Section with Background Image & Brand Green Overlay */}
+      {/* Hero Section with Background Image & Brand Green (#024e1b) Overlay */}
       <section
         className="relative text-white py-14 sm:py-16 px-4 sm:px-8 lg:px-10 bg-cover bg-center border-b border-brand-line"
         style={{
-          backgroundImage: `linear-gradient(135deg, rgba(0, 68, 56, 0.86) 0%, rgba(0, 122, 102, 0.78) 55%, rgba(15, 44, 38, 0.85) 100%), url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1800&auto=format&fit=crop&q=80')`,
+          backgroundImage: `linear-gradient(135deg, rgba(2, 45, 16, 0.9) 0%, rgba(2, 78, 27, 0.82) 55%, rgba(1, 53, 18, 0.88) 100%), url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1800&auto=format&fit=crop&q=80')`,
         }}
       >
         <div className="max-w-6xl mx-auto">
@@ -170,7 +181,7 @@ export const HomePage = () => {
                 <option value="">{t('lbl_province')}</option>
                 {provinces.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name}
+                    {localizeLocationName(p.name, lang)}
                   </option>
                 ))}
               </select>
@@ -244,9 +255,9 @@ export const HomePage = () => {
               <button
                 type="button"
                 onClick={handleSearch}
-                className="w-full h-11 rounded-[9px] bg-brand-green hover:bg-brand-green-dark text-white font-semibold text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm cursor-pointer transition-colors"
+                className="w-full h-11 rounded-[9px] bg-[#024e1b] hover:bg-[#013b14] text-white font-semibold text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm cursor-pointer transition-colors"
               >
-                <Search className="w-4 h-4" />
+                <Search className="w-4 h-4 text-[#ce993e]" />
                 <span>{t('search')}</span>
               </button>
             </div>
@@ -255,13 +266,13 @@ export const HomePage = () => {
           {/* 4 Live Database Metrics: Listings | Verified blockers | 30 Districts | Contacts unlocked */}
           <div className="flex flex-wrap gap-8 sm:gap-14 mt-9 text-white">
             <div>
-              <b className="text-2xl sm:text-3xl font-bold block">
+              <b className="text-2xl sm:text-3xl font-bold block text-[#f3dfa2]">
                 {Number(dbListingsCount).toLocaleString('en-US')}
               </b>
               <span className="text-xs sm:text-sm opacity-90">{t('st1') || 'Listings'}</span>
             </div>
             <div>
-              <b className="text-2xl sm:text-3xl font-bold block">
+              <b className="text-2xl sm:text-3xl font-bold block text-[#f3dfa2]">
                 {Number(dbBlockersCount).toLocaleString('en-US')}
               </b>
               <span className="text-xs sm:text-sm opacity-90">
@@ -273,13 +284,13 @@ export const HomePage = () => {
               </span>
             </div>
             <div>
-              <b className="text-2xl sm:text-3xl font-bold block">{dbDistrictsCount}</b>
+              <b className="text-2xl sm:text-3xl font-bold block text-[#f3dfa2]">{dbDistrictsCount}</b>
               <span className="text-xs sm:text-sm opacity-90">
                 {t('st_districts') || 'Districts'}
               </span>
             </div>
             <div>
-              <b className="text-2xl sm:text-3xl font-bold block">
+              <b className="text-2xl sm:text-3xl font-bold block text-[#f3dfa2]">
                 {Number(dbUnlocksCount).toLocaleString('en-US')}
               </b>
               <span className="text-xs sm:text-sm opacity-90">
@@ -296,11 +307,11 @@ export const HomePage = () => {
 
       {/* Main Container */}
       <div className="max-w-6xl mx-auto px-4 sm:px-8 py-10 space-y-12">
-        {/* 1. Featured Listings Section (minimum 3 listings chosen by Admin) */}
+        {/* 1. Featured Listings Section (STRICTLY featured listings only + Animated Slideshow) */}
         <section>
           <div className="flex flex-wrap items-end justify-between gap-3 mb-2">
             <div>
-              <div className="inline-flex items-center gap-1.5 text-xs font-extrabold tracking-widest uppercase text-[#9E8419] mb-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-extrabold tracking-widest uppercase text-[#b6822b] mb-1">
                 <span>★</span>
                 <span>{t('featured_badge')}</span>
               </div>
@@ -310,7 +321,7 @@ export const HomePage = () => {
             </div>
             <button
               onClick={() => navigate('/browse')}
-              className="px-4 py-2 rounded-[9px] border-2 border-brand-green text-brand-green font-semibold text-sm hover:bg-brand-green hover:text-white transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-[9px] border-2 border-[#024e1b] text-[#024e1b] font-semibold text-sm hover:bg-[#024e1b] hover:text-white transition-colors cursor-pointer"
             >
               {t('view_all')} →
             </button>
@@ -319,11 +330,29 @@ export const HomePage = () => {
             {t('feat_sub')}
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {featuredListings.map((listing) => (
-              <ListingCard key={`feat-${listing.id}`} listing={listing} />
-            ))}
-          </div>
+          {!featuredLoaded ? (
+            <div className="rounded-[20px] h-[300px] bg-white border border-brand-line animate-pulse flex items-center justify-center text-sm text-brand-ink-soft">
+              Loading featured properties...
+            </div>
+          ) : featuredListings.length > 0 ? (
+            <FeaturedSlideshow listings={featuredListings} />
+          ) : (
+            <div className="bg-white border-2 border-dashed border-[#ce993e]/50 rounded-[16px] p-8 sm:p-10 text-center">
+              <div className="w-12 h-12 rounded-full bg-[#ce993e]/15 text-[#b6822b] mx-auto flex items-center justify-center mb-3">
+                <Sparkles className="w-6 h-6" />
+              </div>
+              <p className="text-base sm:text-lg font-semibold text-brand-ink">
+                {t('featured_zero') || 'No properties are featured right now.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate('/browse')}
+                className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-[9px] bg-[#024e1b] hover:bg-[#013b14] text-white text-sm font-semibold cursor-pointer transition-colors"
+              >
+                {t('view_all')} →
+              </button>
+            </div>
+          )}
         </section>
 
         {/* 2. Latest Listings Section + Category Quick-Filter Pills (minimum 6 latest listings) */}
@@ -334,7 +363,7 @@ export const HomePage = () => {
             </h2>
             <button
               onClick={() => navigate('/browse')}
-              className="px-4 py-2 rounded-[9px] border-2 border-brand-green text-brand-green font-semibold text-sm hover:bg-brand-green hover:text-white transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-[9px] border-2 border-[#024e1b] text-[#024e1b] font-semibold text-sm hover:bg-[#024e1b] hover:text-white transition-colors cursor-pointer"
             >
               {t('view_all')} →
             </button>
@@ -353,7 +382,7 @@ export const HomePage = () => {
                   key={slug}
                   type="button"
                   onClick={() => navigate(`/browse?category=${encodeURIComponent(slug)}`)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-brand-line text-brand-ink hover:border-brand-green hover:text-brand-green text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer shadow-2xs"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-brand-line text-brand-ink hover:border-[#024e1b] hover:text-[#024e1b] text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer shadow-2xs"
                 >
                   <span>{tCat(slug)}</span>
                   <span className="text-brand-ink-soft font-normal">({count})</span>
@@ -370,7 +399,7 @@ export const HomePage = () => {
         </section>
 
         {/* 3. VIP Room Teaser Banner (NO listings shown inside subscribers must pay first) */}
-        <section className="rounded-[18px] p-6 sm:p-8 text-white bg-gradient-to-br from-[#0F2C26] via-[#00594A] to-[#007A66] border border-brand-green/40 shadow-lg flex flex-wrap items-center justify-between gap-6">
+        <section className="rounded-[18px] p-6 sm:p-8 text-white bg-gradient-to-br from-[#022d10] via-[#024e1b] to-[#013b14] border border-[#ce993e]/40 shadow-lg flex flex-wrap items-center justify-between gap-6">
           <div className="max-w-2xl">
             <h2 className="text-xl sm:text-2xl font-bold text-white">
               {t('vip_teaser_title') || '⭐ VIP Room exclusive deals before anyone else'}
@@ -383,7 +412,7 @@ export const HomePage = () => {
           <button
             type="button"
             onClick={() => navigate('/vip-room')}
-            className="px-6 py-3 rounded-[10px] bg-[#D3B42B] hover:bg-[#e0c138] text-[#1C2A24] font-bold text-sm sm:text-base cursor-pointer transition-colors shrink-0 shadow-sm"
+            className="px-6 py-3 rounded-[10px] bg-[#ce993e] hover:bg-[#dcb163] text-[#022d10] font-bold text-sm sm:text-base cursor-pointer transition-colors shrink-0 shadow-sm"
           >
             {t('vip_teaser_btn') || 'Enter the VIP Room'} →
           </button>
@@ -404,7 +433,7 @@ export const HomePage = () => {
                 className="bg-white rounded-card p-6 border border-brand-line shadow-2xs flex flex-col justify-between"
               >
                 <div>
-                  <div className="w-10 h-10 rounded-full bg-brand-green text-white font-bold flex items-center justify-center text-lg mb-4">
+                  <div className="w-10 h-10 rounded-full bg-[#024e1b] border-2 border-[#ce993e] text-white font-bold flex items-center justify-center text-lg mb-4">
                     {n}
                   </div>
                   <h4 className="font-bold text-base text-brand-ink mb-2">
@@ -419,12 +448,12 @@ export const HomePage = () => {
           </div>
         </section>
 
-        {/* 5. Monthly Lotto (Brand Green Gradient Only) & No-Smartphone Blocker Banner */}
+        {/* 5. Monthly Lotto & No-Smartphone Blocker Banner */}
         <section className="space-y-5">
-          {/* Lotto Banner Pure Brand Green Gradient */}
-          <div className="rounded-[18px] p-6 sm:p-8 text-white bg-gradient-to-br from-[#00594A] to-[#007A66] flex flex-wrap items-center justify-between gap-6 shadow-md">
+          {/* Lotto Banner Brand Green Gradient */}
+          <div className="rounded-[18px] p-6 sm:p-8 text-white bg-gradient-to-br from-[#023813] to-[#024e1b] border border-[#ce993e]/35 flex flex-wrap items-center justify-between gap-6 shadow-md">
             <div className="max-w-xl">
-              <span className="inline-block bg-white/15 border border-white/25 text-white px-3 py-1 rounded-full text-xs font-bold">
+              <span className="inline-block bg-[#ce993e]/20 border border-[#ce993e]/50 text-[#f3dfa2] px-3 py-1 rounded-full text-xs font-bold">
                 {t('lotto_badge')}
               </span>
               <h2 className="text-2xl sm:text-3xl font-bold text-white mt-2.5">
@@ -438,12 +467,12 @@ export const HomePage = () => {
               <div className="text-xs uppercase tracking-wider opacity-85">
                 {t('lotto_pool_lbl')}
               </div>
-              <div className="text-3xl sm:text-4xl font-extrabold text-[#F3DFA2] my-1">
+              <div className="text-3xl sm:text-4xl font-extrabold text-[#ce993e] my-1">
                 {Number(settings.lottoPrize || 250000).toLocaleString('en-US')} RWF
               </div>
               <button
                 onClick={() => navigate('/membership')}
-                className="mt-2 px-4 py-2 rounded-[9px] bg-white text-brand-green-dark font-semibold text-sm hover:bg-gray-100 cursor-pointer transition-colors"
+                className="mt-2 px-4 py-2 rounded-[9px] bg-[#ce993e] hover:bg-[#dcb163] text-[#022d10] font-bold text-sm cursor-pointer transition-colors"
               >
                 {t('lotto_btn')}
               </button>
@@ -453,7 +482,7 @@ export const HomePage = () => {
           {/* No Smartphone Banner */}
           <div className="bg-white border border-brand-line rounded-[14px] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
             <div className="max-w-2xl">
-              <span className="inline-block bg-brand-bg-soft text-brand-green-dark border border-brand-line px-2.5 py-0.5 rounded-full text-xs font-semibold">
+              <span className="inline-block bg-brand-bg-soft text-[#024e1b] border border-brand-line px-2.5 py-0.5 rounded-full text-xs font-semibold">
                 📵 {t('nosmart_badge')}
               </span>
               <h3 className="text-lg font-bold text-brand-ink mt-1.5">
@@ -465,14 +494,14 @@ export const HomePage = () => {
             </div>
             <button
               onClick={() => navigate('/partners')}
-              className="px-4 py-2.5 rounded-[9px] border-2 border-brand-green text-brand-green font-semibold text-sm hover:bg-brand-green hover:text-white transition-colors cursor-pointer shrink-0"
+              className="px-4 py-2.5 rounded-[9px] border-2 border-[#024e1b] text-[#024e1b] font-semibold text-sm hover:bg-[#024e1b] hover:text-white transition-colors cursor-pointer shrink-0"
             >
               {t('nosmart_btn')} →
             </button>
           </div>
         </section>
 
-        {/* 6. Latest Real-Estate News Strip (with Picture, Heading, Summary & Meta) */}
+        {/* 6. Latest Real-Estate Updates Strip */}
         <section>
           <div className="flex flex-wrap items-end justify-between gap-3 mb-2">
             <div>
@@ -484,8 +513,8 @@ export const HomePage = () => {
               </p>
             </div>
             <button
-              onClick={() => navigate('/news')}
-              className="px-4 py-2 rounded-[9px] border-2 border-brand-green text-brand-green font-semibold text-sm hover:bg-brand-green hover:text-white transition-colors cursor-pointer"
+              onClick={() => navigate('/updates')}
+              className="px-4 py-2 rounded-[9px] border-2 border-[#024e1b] text-[#024e1b] font-semibold text-sm hover:bg-[#024e1b] hover:text-white transition-colors cursor-pointer"
             >
               {t('news_all_btn')} →
             </button>
@@ -513,15 +542,15 @@ export const HomePage = () => {
               return (
                 <div
                   key={n.id}
-                  onClick={() => navigate(`/news/${n.id}`)}
-                  className="bg-white border border-brand-line rounded-[14px] overflow-hidden cursor-pointer hover:border-brand-green hover:shadow-md transition-all flex flex-col justify-between group"
+                  onClick={() => navigate(`/updates/${n.id}`)}
+                  className="bg-white border border-brand-line rounded-[14px] overflow-hidden cursor-pointer hover:border-[#024e1b] hover:shadow-md transition-all flex flex-col justify-between group"
                 >
                   <div>
                     <div
                       className="h-44 w-full bg-cover bg-center relative overflow-hidden bg-brand-bg-soft"
                       style={{ backgroundImage: `url('${imgUrl}')` }}
                     >
-                      <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 text-brand-green-dark text-xs font-bold shadow-xs">
+                      <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 text-[#024e1b] text-xs font-bold shadow-xs">
                         {n.topic || n.tag || n.category || 'Market'}
                       </span>
                     </div>
@@ -529,7 +558,7 @@ export const HomePage = () => {
                       <div className="text-xs text-brand-ink-soft mb-1.5">
                         {dateStr} {n.read_time ? `· ${n.read_time} read` : ''}
                       </div>
-                      <h4 className="font-bold text-base text-brand-ink leading-snug group-hover:text-brand-green transition-colors">
+                      <h4 className="font-bold text-base text-brand-ink leading-snug group-hover:text-[#024e1b] transition-colors">
                         {heading}
                       </h4>
                       <p className="text-xs sm:text-sm text-brand-ink-soft mt-2 line-clamp-3 leading-relaxed">
@@ -537,7 +566,7 @@ export const HomePage = () => {
                       </p>
                     </div>
                   </div>
-                  <div className="px-5 pb-4 text-xs font-bold text-brand-green">
+                  <div className="px-5 pb-4 text-xs font-bold text-[#024e1b]">
                     {t('news_read_article')} →
                   </div>
                 </div>

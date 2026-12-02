@@ -11,9 +11,11 @@ import paymentRoutes from './routes/payment.routes';
 import subscriptionRoutes from './routes/subscription.routes';
 import lottoRoutes from './routes/lotto.routes';
 import partnerRoutes from './routes/partner.routes';
-import settingRoutes from './routes/setting.routes';
+import envRoutes from './routes/setting.routes';
 import newsRoutes from './routes/news.routes';
 import alertRoutes from './routes/alert.routes';
+import featureRoutes from './routes/feature.routes';
+import analyticsRoutes from './routes/analytics.routes';
 import { generateOpenApiDocument } from './openapi/document';
 import { UPLOAD_ROOT } from './middleware/upload';
 import { env } from './config/env';
@@ -83,6 +85,7 @@ app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/location', locationRoutes);
 app.use('/api/v1/listings', listingRoutes);
 app.use('/api/v1/categories', categoryRoutes);
+app.use('/api/v1/features', featureRoutes);
 
 app.use('/api/v1', contactUnlockRoutes);
 
@@ -94,11 +97,12 @@ app.use('/api/v1/subscriptions', subscriptionRoutes);
 app.use('/api/v1/lotto', lottoRoutes);
 
 app.use('/api/v1/partners', partnerRoutes);
-app.use('/api/v1/settings', settingRoutes);
+app.use('/api/v1/settings', envRoutes);
 
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/news', newsRoutes);
 app.use('/api/v1/alerts', alertRoutes);
+app.use('/api/v1/analytics', analyticsRoutes);
 
 import fs from 'fs';
 import path from 'path';

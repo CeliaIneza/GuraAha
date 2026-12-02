@@ -1,0 +1,10 @@
+<svg viewBox="0 0 780 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M92 10 L168 86 L148 86 L92 30 L32 90 L92 150 L124 118 L74 118 L74 102 L160 102 L92 170 L12 90 Z" fill="#024e1b"/>
+  <rect x="74" y="49" width="15" height="15" fill="#024e1b"/>
+  <rect x="94" y="49" width="15" height="15" fill="#024e1b"/>
+  <rect x="74" y="68" width="15" height="15" fill="#024e1b"/>
+  <rect x="94" y="68" width="15" height="15" fill="#024e1b"/>
+  <text x="172" y="132" fill="#024e1b" font-family="Poppins, Inter, Arial, sans-serif" font-size="78" font-weight="700" letter-spacing="-2.4">
+    uraaha<tspan fill="#ce993e">.com</tspan>
+  </text>
+</svg>

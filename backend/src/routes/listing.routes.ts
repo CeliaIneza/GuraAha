@@ -19,6 +19,7 @@ import {
 } from '../validators/listing.validator';
 import {
     createImageUploader,
+    createVideoUploader,
     handleUploadErrors,
 } from '../middleware/upload';
 
@@ -30,6 +31,7 @@ const blockerRepository = new BlockerRepository();
 const locationRepository = new LocationRepository();
 
 const listingPhotoUploader = createImageUploader('listings');
+const listingVideoUploader = createVideoUploader('listing-videos');
 
 const listingService = new ListingService(
     listingRepository,
@@ -93,6 +95,21 @@ router.post(
     },
     validate(addListingPhotoSchema),
     listingController.addPhoto
+);
+
+router.post(
+    '/:id/video',
+    authenticate,
+    requireRole('BLOCKER', 'ADMIN'),
+    handleUploadErrors(listingVideoUploader.single('video')),
+    listingController.uploadVideo
+);
+
+router.delete(
+    '/:id/video',
+    authenticate,
+    requireRole('BLOCKER', 'ADMIN'),
+    listingController.removeVideo
 );
 
 router.delete(

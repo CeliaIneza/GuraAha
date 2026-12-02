@@ -2,7 +2,9 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { i18n, DEFAULT_CATEGORIES, DEFAULT_AREA_HIGHLIGHTS } from '../data/translations';
 import { settingsApi } from '../api/settings';
 import { categoriesApi } from '../api/categories';
+import { featuresApi } from '../api/features';
 import { locationsApi } from '../api/locations';
+import { analyticsApi } from '../api/analytics';
 import { safeStorage } from '../api/client';
 
 const AppContext = createContext();
@@ -21,6 +23,7 @@ const DEFAULT_SETTINGS = {
   lottoPrize: 250000,
   homeFeaturedMin: 3,
   homeLatestCount: 6,
+  inactivityMinutes: 15,
 };
 
 const SETTINGS_MAP = {
@@ -37,6 +40,7 @@ const SETTINGS_MAP = {
   lotto_prize_rwf: 'lottoPrize',
   home_featured_min: 'homeFeaturedMin',
   home_latest_count: 'homeLatestCount',
+  admin_blocker_inactivity_minutes: 'inactivityMinutes',
 };
 
 export const AppProvider = ({ children }) => {
@@ -50,6 +54,7 @@ export const AppProvider = ({ children }) => {
     contactsUnlockedCount: null,
   });
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
+  const [features, setFeatures] = useState([]);
   const [areaHighlights, setAreaHighlights] = useState(DEFAULT_AREA_HIGHLIGHTS);
   const [unlockTimestamp, setUnlockTimestamp] = useState(0);
   const [subscriptionTimestamp, setSubscriptionTimestamp] = useState(0);
@@ -126,6 +131,17 @@ export const AppProvider = ({ children }) => {
       .catch(() => {});
   }, []);
 
+  const refreshFeatures = useCallback(() => {
+    return featuresApi.getAll()
+      .then((res) => {
+        const list = res?.data;
+        if (Array.isArray(list)) {
+          setFeatures(list);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const refreshAreaHighlights = useCallback(() => {
     return locationsApi.getAreaHighlights()
       .then((res) => {
@@ -144,8 +160,9 @@ export const AppProvider = ({ children }) => {
   useEffect(() => {
     refreshSettings();
     refreshCategories();
+    refreshFeatures();
     refreshAreaHighlights();
-  }, [refreshSettings, refreshCategories, refreshAreaHighlights]);
+  }, [refreshSettings, refreshCategories, refreshFeatures, refreshAreaHighlights]);
 
   const notifyUnlock = () => setUnlockTimestamp(Date.now());
   const notifySubscription = () => setSubscriptionTimestamp(Date.now());
@@ -193,6 +210,23 @@ export const AppProvider = ({ children }) => {
     return slugOrName;
   }, [categories, lang]);
 
+  // Translate property feature by slug or English name
+  const tFeature = useCallback((slugOrName) => {
+    if (!slugOrName) return '';
+    const norm = String(slugOrName).trim().toLowerCase();
+    const match = features.find(
+      (f) =>
+        String(f.slug || '').toLowerCase() === norm ||
+        String(f.name_en || '').toLowerCase() === norm ||
+        String(f.name_rw || '').toLowerCase() === norm ||
+        String(f.name_fr || '').toLowerCase() === norm
+    );
+    if (!match) return slugOrName;
+    if (lang === 'rw' && match.name_rw) return match.name_rw;
+    if (lang === 'fr' && match.name_fr) return match.name_fr;
+    return match.name_en;
+  }, [features, lang]);
+
   const getDistrictHighlight = useCallback((districtName) => {
     if (!districtName) return null;
     const norm = String(districtName).trim().toLowerCase();
@@ -236,21 +270,33 @@ export const AppProvider = ({ children }) => {
     return null;
   }, [areaHighlights, lang]);
 
-  const openMoMo = (config) => setMomoModal({
-    isOpen: true,
-    kind: config.kind,
-    listingId: config.listingId || null,
-    amount: config.amount,
-    title: config.title || '',
-    period: config.period || 'month',
-  });
+  const openMoMo = (config) => {
+    analyticsApi.track({
+      eventType: 'unlock_attempt',
+      path: typeof window !== 'undefined' ? window.location.pathname : '/',
+      listingId: config.listingId || null,
+      metadata: {
+        kind: config.kind,
+        amount: config.amount,
+      },
+    });
+    setMomoModal({
+      isOpen: true,
+      kind: config.kind,
+      listingId: config.listingId || null,
+      amount: config.amount,
+      title: config.title || '',
+      period: config.period || 'month',
+    });
+  };
   const closeMoMo = () => setMomoModal((prev) => ({ ...prev, isOpen: false }));
 
   return (
     <AppContext.Provider value={{
-      lang, setLang, t, tCat,
+      lang, setLang, t, tCat, tFeature,
       liveStats,
       categories, setCategories, refreshCategories,
+      features, setFeatures, refreshFeatures,
       areaHighlights, setAreaHighlights, refreshAreaHighlights, getDistrictHighlight,
       settings, settingsLoaded, refreshSettings,
       momoModal, openMoMo, closeMoMo,

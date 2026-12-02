@@ -8,6 +8,8 @@ import {
   SelectValue,
 } from "./ui/select";
 import { locationsApi } from "../api/locations";
+import { useApp } from "../context/AppContext";
+import { localizeLocationName } from "../utils/locationLocalization";
 
 const LEVELS = [
   { key: "province", label: "Province", parent: null },
@@ -90,6 +92,7 @@ export const LocationCascade = ({
   className = "",
   singleColumn = false,
 }) => {
+  const { lang } = useApp();
   const stopIndex = LEVELS.findIndex((level) => level.key === deepest);
   const visible = LEVELS.slice(0, stopIndex + 1);
 
@@ -175,7 +178,14 @@ export const LocationCascade = ({
           const placeholder = disabled
             ? `Select ${parent.label} first`
             : `Select ${level.label}`;
-          const list = options[level.key] || [];
+          const rawList = options[level.key] || [];
+          const list =
+            level.key === "province"
+              ? rawList.map((item) => ({
+                  ...item,
+                  name: localizeLocationName(item.name, lang),
+                }))
+              : rawList;
 
           return (
             <div key={level.key}>

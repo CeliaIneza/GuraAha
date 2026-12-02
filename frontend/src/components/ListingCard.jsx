@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MapPin } from 'lucide-react';
+import { MapPin, BedDouble, Bath, Car } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useApp } from '../context/AppContext';
 import {
@@ -29,7 +29,7 @@ export const ListingCard = ({ listing, onClick, className }) => {
   const cover = listingCoverUrl(listing, 900) || fallbackImg;
   const price = listingPrice(listing);
   const size = listingSize(listing);
-  const location = listingLocationLine(listing, ['sector', 'district']);
+  const location = listingLocationLine(listing, ['sector', 'district'], lang);
   const gradient = listingGradient(listing);
   const isRent = isRentListing(listing);
   const isFeatured = isFeaturedListing(listing);
@@ -62,7 +62,7 @@ export const ListingCard = ({ listing, onClick, className }) => {
     <Card
       onClick={handleClick}
       className={cn(
-        'group cursor-pointer flex flex-col justify-between overflow-hidden rounded-card border border-brand-line bg-white shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_10px_30px_rgba(20,60,38,0.12)]',
+        'group cursor-pointer flex flex-col justify-between overflow-hidden rounded-card border border-brand-line bg-white shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_10px_30px_rgba(2,78,27,0.12)]',
         className
       )}
     >
@@ -79,7 +79,7 @@ export const ListingCard = ({ listing, onClick, className }) => {
             loading="lazy"
           />
 
-          {/* Top-Left Deal Ribbon Ticker: For sale (Green) / For rent (Blue) */}
+          {/* Top-Left Deal Ribbon Ticker: For sale (Brand Green) / For rent (Blue) */}
           <button
             type="button"
             onClick={handleTickerClick}
@@ -88,7 +88,7 @@ export const ListingCard = ({ listing, onClick, className }) => {
               'absolute top-2.5 left-0 z-10 inline-flex items-center gap-1.5 pl-3 pr-3.5 py-1.5 rounded-r-full text-white text-[11px] font-extrabold uppercase tracking-[0.8px] shadow-md transition-transform hover:translate-x-0.5 cursor-pointer',
               isRent
                 ? 'bg-gradient-to-br from-[#2B4C7E] to-[#1D3559]'
-                : 'bg-gradient-to-br from-[#007A66] to-[#00594A]'
+                : 'bg-gradient-to-br from-[#024e1b] to-[#013512]'
             )}
           >
             <span className="w-1.5 h-1.5 rounded-full bg-white/95 inline-block" />
@@ -97,7 +97,7 @@ export const ListingCard = ({ listing, onClick, className }) => {
 
           {/* Top-Right Featured Badge */}
           {isFeatured && (
-            <div className="pointer-events-none absolute top-2.5 right-2.5 z-10 rounded-full bg-gradient-to-br from-[#D3B42B] to-[#9E8419] px-2.5 py-1 text-[10.5px] font-extrabold uppercase tracking-wider text-[#1C2A24] shadow-md">
+            <div className="pointer-events-none absolute top-2.5 right-2.5 z-10 rounded-full bg-gradient-to-br from-[#ce993e] to-[#b6822b] px-2.5 py-1 text-[10.5px] font-extrabold uppercase tracking-wider text-[#022d10] shadow-md">
               ★ {t('featured_badge')}
             </div>
           )}
@@ -131,8 +131,33 @@ export const ListingCard = ({ listing, onClick, className }) => {
 
           {location && (
             <div className="flex items-center gap-1.5 pt-0.5 text-[13px] text-brand-ink-soft">
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-brand-green" />
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#024e1b]" />
               <span className="truncate">{location}</span>
+            </div>
+          )}
+
+          {(listing?.bedrooms != null ||
+            listing?.bathrooms != null ||
+            listing?.garages != null) && (
+            <div className="flex flex-wrap items-center gap-2 pt-1 text-[11.5px] font-medium text-brand-ink-soft">
+              {listing?.bedrooms != null && (
+                <span className="inline-flex items-center gap-1 bg-brand-bg-soft px-2 py-0.5 rounded-md border border-brand-line/70">
+                  <BedDouble className="w-3 h-3 text-[#024e1b]" />
+                  {listing.bedrooms}
+                </span>
+              )}
+              {listing?.bathrooms != null && (
+                <span className="inline-flex items-center gap-1 bg-brand-bg-soft px-2 py-0.5 rounded-md border border-brand-line/70">
+                  <Bath className="w-3 h-3 text-[#024e1b]" />
+                  {listing.bathrooms}
+                </span>
+              )}
+              {listing?.garages != null && (
+                <span className="inline-flex items-center gap-1 bg-brand-bg-soft px-2 py-0.5 rounded-md border border-brand-line/70">
+                  <Car className="w-3 h-3 text-[#024e1b]" />
+                  {listing.garages}
+                </span>
+              )}
             </div>
           )}
         </div>
