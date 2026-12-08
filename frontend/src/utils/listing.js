@@ -1,4 +1,4 @@
-import { GRAD, IMG, XTRA, unsplashUrl } from '../data/translations';
+import { GRAD } from '../data/translations';
 import { BACKEND_ORIGIN } from '../api/client';
 import { localizeLocationName } from './locationLocalization';
 
@@ -89,19 +89,16 @@ export function listingPrice(listing) {
   return Number(listing?.price ?? listing?.priceRwf ?? listing?.price_rwf ?? 0);
 }
 
-export function listingCoverUrl(listing, width = 900) {
+export function listingCoverUrl(listing) {
   if (!listing) return null;
   if (listing.image) return listing.image;
   const coverPath =
     listing.coverPhotoPath ||
     listing.cover_photo_path ||
-    (typeof listing.photos?.[0] === 'string' ? listing.photos[0] : listing.photos?.[0]?.file_path);
-  const fromMedia = mediaUrl(coverPath);
-  if (fromMedia) return fromMedia;
-  const numId = Number(listing.id);
-  const photo = IMG[numId] || IMG[(Math.abs(String(listing.id || '1').charCodeAt(0)) % 25) + 1];
-  if (photo) return unsplashUrl(photo, width);
-  return null;
+    (typeof listing.photos?.[0] === 'string'
+      ? listing.photos[0]
+      : listing.photos?.[0]?.filePath || listing.photos?.[0]?.file_path);
+  return mediaUrl(coverPath) || null;
 }
 
 export function listingGradient(listing) {
@@ -109,23 +106,31 @@ export function listingGradient(listing) {
 }
 
 export function listingGalleryUrls(listing) {
+  const list = [];
   if (Array.isArray(listing?.photos) && listing.photos.length > 0) {
-    const urls = listing.photos
-      .map((p) => mediaUrl(typeof p === 'string' ? p : p.filePath || p.file_path))
-      .filter(Boolean);
-    if (urls.length > 0) return urls;
+    listing.photos.forEach((p) => {
+      const u = mediaUrl(typeof p === 'string' ? p : p.filePath || p.file_path);
+      if (u && !list.includes(u)) list.push(u);
+    });
   }
-  const coverPath = listing?.coverPhotoPath || listing?.cover_photo_path;
-  if (coverPath) {
-    return [mediaUrl(coverPath)].filter(Boolean);
+  const cover = mediaUrl(listing?.coverPhotoPath || listing?.cover_photo_path);
+  if (cover && !list.includes(cover)) {
+    list.unshift(cover);
   }
-  const cover = listingCoverUrl(listing, 1400);
-  const extras = XTRA.map((url) => unsplashUrl(url, 800));
-  return [cover, ...extras].filter(Boolean);
+  if (list.length === 0 && listing?.image) {
+    const img = mediaUrl(listing.image);
+    if (img) list.push(img);
+  }
+  return list;
 }
 
-export function blockerLabel(listing) {
-  if (!listing) return 'Verified blocker';
+export function blockerLabel(listing, lang = 'en') {
+  const verifiedFallback =
+    lang === 'rw' ? 'Komisiyoneri wemewe' : lang === 'fr' ? 'Courtier vérifié' : 'Verified broker';
+  const roleWord =
+    lang === 'rw' ? 'Komisiyoneri' : lang === 'fr' ? 'Courtier' : 'Broker';
+
+  if (!listing) return verifiedFallback;
   if (typeof listing.blocker === 'string' && listing.blocker) return listing.blocker;
   const blocker = listing.blocker || {};
   const firstName = blocker.firstName || blocker.first_name || listing.blocker_first_name;
@@ -134,9 +139,9 @@ export function blockerLabel(listing) {
   const shortLast = lastName ? `${lastName[0]}.` : '';
   const name = [firstName, shortLast].filter(Boolean).join(' ');
   if (code) {
-    return name ? `${name} · ${code}` : `Blocker · ${code}`;
+    return name ? `${name} · ${code}` : `${roleWord} · ${code}`;
   }
-  return name || 'Verified blocker';
+  return name || verifiedFallback;
 }
 
 export function mediaUrl(path) {

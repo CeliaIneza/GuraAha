@@ -61,7 +61,8 @@ export default {
         card: "var(--radius)",
       },
       fontFamily: {
-        brand: ["var(--font-brand)"],
+        sans: ["'Poppins'", "'Segoe UI'", "Arial", "sans-serif"],
+        brand: ["var(--font-brand)", "'Poppins'", "'Segoe UI'", "Arial", "sans-serif"],
       },
     },
   },

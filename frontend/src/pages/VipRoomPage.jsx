@@ -5,9 +5,7 @@ import { useApp } from '../context/AppContext';
 import { subscriptionsApi } from '../api/subscriptions';
 import { listingsApi } from '../api/listings';
 import { listingCoverUrl, listingPrice } from '../utils/listing';
-import { Star, Lock, Zap, TrendingDown, Bell } from 'lucide-react';
-
-// ── Helpers ──────────────────────────────────────────────────────────────────
+import { Star, Lock, Zap, TrendingDown, Bell, LogIn, UserPlus, X } from 'lucide-react';
 
 function daysLeft(expiresAt) {
   if (!expiresAt) return 0;
@@ -38,8 +36,6 @@ function vipDaysLeft(l) {
   return daysLeft(l.vip_expires_at || l.vipExpiresAt || l.vip_until);
 }
 
-// ── VIP Deal Card ─────────────────────────────────────────────────────────────
-
 function VipDealCard({ listing, isVipMember, onJoin }) {
   const discount = discountPct(listing);
   const days = vipDaysLeft(listing);
@@ -54,10 +50,9 @@ function VipDealCard({ listing, isVipMember, onJoin }) {
 
   return (
     <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm relative">
-      {/* Badges */}
       {discount != null && (
         <div className="absolute top-2 left-2 z-10">
-          <span className="bg-[#024e1b] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+          <span className="bg-[#054e1e] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
             -{discount}% · VIP price
           </span>
         </div>
@@ -70,26 +65,28 @@ function VipDealCard({ listing, isVipMember, onJoin }) {
         </div>
       )}
 
-      {/* Image / blurred preview */}
-      <div className="relative h-44 overflow-hidden bg-gradient-to-br from-[#022d10]/30 to-[#ce993e]/25">
-        {coverUrl && (
+      <div className="relative h-44 overflow-hidden bg-gradient-to-br from-[#033715]/30 to-[#cf9a3f]/25">
+        {coverUrl ? (
           <img
             src={coverUrl}
             alt={isVipMember ? title : 'VIP Property Preview'}
             className={`w-full h-full object-cover ${!isVipMember ? 'blur-md scale-110' : ''}`}
           />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-xs font-semibold text-[#054e1e]/70">
+            VIP Exclusive Preview
+          </div>
         )}
         {!isVipMember && (
           <div className="absolute inset-0 backdrop-blur-sm bg-white/20 z-10" />
         )}
       </div>
 
-      {/* Content */}
       <div className="p-4">
         <div className="flex items-center justify-between gap-1.5 mb-1">
           <div className="flex items-center gap-1.5">
-            <span className="text-[#024e1b] text-sm">{isVipMember ? '⭐' : '🔒'}</span>
-            <span className="text-xs font-bold text-[#024e1b]">
+            <span className="text-[#054e1e] text-sm">{isVipMember ? '⭐' : '🔒'}</span>
+            <span className="text-xs font-bold text-[#054e1e]">
               {isVipMember ? 'VIP Exclusive' : 'VIP members only'}
             </span>
           </div>
@@ -110,7 +107,7 @@ function VipDealCard({ listing, isVipMember, onJoin }) {
           <>
             <button
               onClick={onJoin}
-              className="w-full py-2 bg-[#024e1b] hover:bg-[#013b14] text-white font-bold rounded-xl text-sm transition-colors cursor-pointer"
+              className="w-full py-2 bg-[#054e1e] hover:bg-[#033715] text-white font-bold rounded-xl text-sm transition-colors cursor-pointer"
             >
               Join to reveal
             </button>
@@ -122,7 +119,7 @@ function VipDealCard({ listing, isVipMember, onJoin }) {
         ) : (
           <Link
             to={`/listing/${listing.id}`}
-            className="block w-full py-2 bg-[#024e1b] hover:bg-[#013b14] text-white font-bold rounded-xl text-sm transition-colors text-center"
+            className="block w-full py-2 bg-[#054e1e] hover:bg-[#033715] text-white font-bold rounded-xl text-sm transition-colors text-center"
           >
             View listing →
           </Link>
@@ -132,21 +129,19 @@ function VipDealCard({ listing, isVipMember, onJoin }) {
   );
 }
 
-// ── Main Page ─────────────────────────────────────────────────────────────────
-
 export const VipRoomPage = () => {
   const { user } = useAuth();
-  const { openMoMo, settings, subscriptionTimestamp } = useApp();
+  const { openMoMo, settings, subscriptionTimestamp, t } = useApp();
   const navigate = useNavigate();
 
   const [vipStatus, setVipStatus] = useState(null);
   const [deals, setDeals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [plans, setPlans] = useState(null);
+  const [authPromptOpen, setAuthPromptOpen] = useState(false);
 
   const isVipMember = Boolean(vipStatus && vipStatus.isActive) || user?.role === 'ADMIN';
 
-  // Load plans + VIP status
   useEffect(() => {
     subscriptionsApi
       .getPlans()
@@ -163,7 +158,6 @@ export const VipRoomPage = () => {
     }
   }, [user, subscriptionTimestamp]);
 
-  // Load real VIP deals from database
   useEffect(() => {
     setLoading(true);
     listingsApi
@@ -176,23 +170,31 @@ export const VipRoomPage = () => {
       .finally(() => setLoading(false));
   }, [isVipMember]);
 
-  // Weekly plan price
   const weeklyPlan = Array.isArray(plans)
     ? plans.find((p) => p.type === 'VIP_ROOM' && (p.period === 'WEEK' || (p.name && p.name.toLowerCase().includes('week'))))
     : plans?.VIP_ROOM_WEEKLY || null;
   const weeklyPrice = (weeklyPlan && weeklyPlan.priceRwf) || (settings && settings.vipRoomWeekly) || 2500;
 
+  const vipMoMoPayload = {
+    kind: 'subscription-vip_room_weekly',
+    amount: weeklyPrice,
+    title: 'VIP Room Weekly Access',
+    listingId: null,
+  };
+
   const handleJoin = () => {
     if (!user) {
-      navigate('/login');
+      setAuthPromptOpen(true);
       return;
     }
-    openMoMo({
-      kind: 'subscription-vip_room_weekly',
-      amount: weeklyPrice,
-      title: 'VIP Room Weekly Access',
-      listingId: null,
-    });
+    openMoMo(vipMoMoPayload);
+  };
+
+  const vipNavState = {
+    from: '/vip-room',
+    intent: 'vip',
+    hideBrokerLink: true,
+    autoOpenMoMo: vipMoMoPayload,
   };
 
   const avgDiscount = deals.length > 0
@@ -201,23 +203,20 @@ export const VipRoomPage = () => {
 
   return (
     <div className="min-h-screen bg-white">
-
-      {/* ── Hero ─────────────────────────────────────────────────────────── */}
-      <section className="relative bg-gradient-to-br from-[#022d10] via-[#024e1b] to-[#013b14] overflow-hidden">
-        {/* Star decoration */}
+      {/* Hero */}
+      <section className="relative bg-gradient-to-br from-[#033715] via-[#054e1e] to-[#033715] overflow-hidden">
         <div className="absolute right-0 top-0 h-full w-1/2 opacity-10 pointer-events-none" aria-hidden="true">
           <svg viewBox="0 0 400 400" className="w-full h-full" fill="none">
             <polygon
               points="200,20 240,160 390,160 265,245 310,390 200,310 90,390 135,245 10,160 160,160"
-              fill="#ce993e"
+              fill="#cf9a3f"
             />
           </svg>
         </div>
 
         <div className="relative max-w-5xl mx-auto px-6 sm:px-10 py-12 sm:py-16">
-          {/* Badge */}
-          <div className="inline-flex items-center gap-1.5 bg-[#ce993e]/20 border border-[#ce993e]/50 text-[#f3dfa2] text-xs font-bold px-3 py-1 rounded-full mb-5 uppercase tracking-wider">
-            <Star className="w-3 h-3 fill-[#ce993e] text-[#ce993e]" />
+          <div className="inline-flex items-center gap-1.5 bg-[#cf9a3f]/20 border border-[#cf9a3f]/55 text-[#f3dfa2] text-xs font-bold px-3 py-1 rounded-full mb-5 uppercase tracking-wider">
+            <Star className="w-3 h-3 fill-[#cf9a3f] text-[#cf9a3f]" />
             VIP Subscribers Only
           </div>
 
@@ -225,17 +224,15 @@ export const VipRoomPage = () => {
             The VIP Room: hidden, cheap<br className="hidden sm:block" /> and pre-launch deals
           </h1>
           <p className="text-white/85 text-base sm:text-lg max-w-xl leading-relaxed mb-8">
-            Blockers and owners who want a fast, discreet sale list here first. VIP members see
-            these properties 7 days before the public, often at below-market prices.
+            {t('vip_hero_sub')}
           </p>
 
-          {/* Feature pills */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-10">
             {[
-              { icon: <Zap className="w-4 h-4 text-[#ce993e]" />, title: 'Early access', desc: 'New listings 7 days before they go public' },
-              { icon: <TrendingDown className="w-4 h-4 text-[#ce993e]" />, title: 'Below-market prices', desc: 'Owners accept a discount for a quick, quiet sale' },
-              { icon: <Lock className="w-4 h-4 text-[#ce993e]" />, title: 'Free contact unlocks', desc: 'No 100 / 200 RWF fee on VIP deals' },
-              { icon: <Bell className="w-4 h-4 text-[#ce993e]" />, title: 'Deal alerts', desc: 'Instant Email & WhatsApp when a deal drops in your district' },
+              { icon: <Zap className="w-4 h-4 text-[#cf9a3f]" />, title: 'Early access', desc: 'New listings 7 days before they go public' },
+              { icon: <TrendingDown className="w-4 h-4 text-[#cf9a3f]" />, title: 'Below-market prices', desc: 'Owners accept a discount for a quick, quiet sale' },
+              { icon: <Lock className="w-4 h-4 text-[#cf9a3f]" />, title: 'Free contact unlocks', desc: 'No 100 / 200 RWF fee on VIP deals' },
+              { icon: <Bell className="w-4 h-4 text-[#cf9a3f]" />, title: 'Deal alerts', desc: 'Instant Email & in-app alerts when a deal drops in your district' },
             ].map((f) => (
               <div key={f.title} className="bg-white/10 border border-white/15 rounded-xl p-3">
                 <div className="flex items-center gap-1.5 mb-1">
@@ -247,31 +244,56 @@ export const VipRoomPage = () => {
             ))}
           </div>
 
-          {/* CTA */}
           {isVipMember ? (
-            <div className="inline-flex items-center gap-2 bg-[#ce993e]/20 border border-[#ce993e]/50 text-[#f3dfa2] text-sm font-bold px-5 py-2.5 rounded-xl">
-              <Star className="w-4 h-4 fill-[#ce993e] text-[#ce993e]" />
+            <div className="inline-flex items-center gap-2 bg-[#cf9a3f]/20 border border-[#cf9a3f]/55 text-[#f3dfa2] text-sm font-bold px-5 py-2.5 rounded-xl">
+              <Star className="w-4 h-4 fill-[#cf9a3f] text-[#cf9a3f]" />
               {vipStatus?.isActive
                 ? `VIP Active · ${vipStatus.remainingDays ?? 0} days left`
                 : 'VIP Room · Admin Access Active'}
             </div>
           ) : (
-            <div className="flex items-center gap-4 flex-wrap">
-              <button
-                onClick={handleJoin}
-                className="bg-[#ce993e] hover:bg-[#dcb163] text-[#022d10] font-bold px-6 py-3 rounded-xl text-base shadow-lg transition-colors cursor-pointer"
-              >
-                Join the VIP Room from {weeklyPrice.toLocaleString()} RWF / week
-              </button>
-              <p className="text-white/75 text-sm">
-                Cancel any time · pay by MoMo
-              </p>
+            <div className="space-y-4">
+              <div className="flex items-center gap-4 flex-wrap">
+                <button
+                  onClick={handleJoin}
+                  className="bg-[#cf9a3f] hover:bg-[#dcb163] text-[#033715] font-bold px-6 py-3 rounded-xl text-base shadow-lg transition-colors cursor-pointer"
+                >
+                  Join the VIP Room from {weeklyPrice.toLocaleString()} RWF / week
+                </button>
+                <p className="text-white/80 text-sm">
+                  Cancel any time · pay by MoMo
+                </p>
+              </div>
+
+              {!user && (
+                <div className="inline-flex flex-wrap items-center gap-2.5 bg-white/12 border border-[#cf9a3f]/45 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-white">
+                  <span>
+                    <strong>Log in</strong> if you are already a member. <strong>Not yet? Register.</strong>
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => navigate('/login', { state: vipNavState })}
+                      className="px-3 py-1 rounded-lg bg-white text-[#054e1e] font-bold hover:bg-[#E7F2EA] cursor-pointer transition-colors"
+                    >
+                      Log in
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/register', { state: vipNavState })}
+                      className="px-3 py-1 rounded-lg bg-[#cf9a3f] text-[#033715] font-bold hover:bg-[#dcb163] cursor-pointer transition-colors"
+                    >
+                      Register
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
       </section>
 
-      {/* ── This week's VIP deals ─────────────────────────────────────────── */}
+      {/* This week's VIP deals */}
       <section className="max-w-5xl mx-auto px-6 sm:px-10 py-12">
         <div className="flex items-start justify-between mb-6 flex-wrap gap-4">
           <div>
@@ -315,13 +337,66 @@ export const VipRoomPage = () => {
           </div>
         )}
 
-        {/* How it works footnote */}
         <div className="mt-10 text-xs text-gray-500 leading-relaxed bg-gray-50 rounded-xl p-4 border border-gray-200">
-          <strong>How it works:</strong> a blocker ticks "VIP exclusive" when posting → admin
+          <strong>How it works:</strong> a broker ticks &quot;VIP exclusive&quot; when posting → admin
           approves → listing is visible only to active VIP subscribers for 7 days → then it moves
           to the public site (unless sold). VIP deals count double in the monthly Lotto.
         </div>
       </section>
+
+      {/* VIP Member Sign-In / Register Prompt Modal (no Become a Broker link) */}
+      {authPromptOpen && !user && (
+        <div className="fixed inset-0 z-[105] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border-2 border-[#cf9a3f]/60 relative space-y-4">
+            <button
+              type="button"
+              onClick={() => setAuthPromptOpen(false)}
+              aria-label="Close"
+              className="absolute top-3.5 right-3.5 p-1.5 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-full bg-[#cf9a3f]/20 text-[#054e1e] flex items-center justify-center shrink-0">
+                <Star className="w-5 h-5 fill-[#cf9a3f] text-[#054e1e]" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-brand-ink">Join the VIP Room</h3>
+                <p className="text-xs text-brand-ink-soft">
+                  From {weeklyPrice.toLocaleString()} RWF / week via MoMo
+                </p>
+              </div>
+            </div>
+            <p className="text-sm text-brand-ink leading-relaxed bg-[#F3F7F4] border border-[#054e1e]/20 rounded-xl p-3.5">
+              Log in if you are already a member. Not yet? Register.
+            </p>
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthPromptOpen(false);
+                  navigate('/login', { state: vipNavState });
+                }}
+                className="h-11 rounded-xl border-2 border-[#054e1e] text-[#054e1e] font-bold text-sm hover:bg-[#E7F2EA] flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>Log in</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthPromptOpen(false);
+                  navigate('/register', { state: vipNavState });
+                }}
+                className="h-11 rounded-xl bg-[#054e1e] hover:bg-[#033715] text-white font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <UserPlus className="w-4 h-4 text-[#cf9a3f]" />
+                <span>Register</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

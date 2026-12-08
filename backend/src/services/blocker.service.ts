@@ -4,6 +4,13 @@ import { BlockerRepository } from '../repositories/blocker.repository';
 import { UserRepository } from '../repositories/user.repository';
 import { ApplyForBlockerInput } from '../validators/blocker.validator';
 import { db } from '../config/database';
+import {
+    isValidInternationalPhone,
+    isValidRwandaNationalId,
+    isValidStrictEmail,
+    normalizeInternationalPhone,
+    normalizeRwandaNationalId,
+} from '../utils/validators';
 
 const PASSWORD_SALT_ROUNDS = 12;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -27,7 +34,7 @@ function generateUsernameFromName(fullName: string): string {
     if (parts.length > 1 && parts[1]) {
         return `${parts[0]}.${parts[1][0]}`;
     }
-    return parts[0] || `blocker.${Math.floor(100 + Math.random() * 900)}`;
+    return parts[0] || `broker.${Math.floor(100 + Math.random() * 900)}`;
 }
 
 export class BlockerService {
@@ -50,6 +57,19 @@ export class BlockerService {
     }
 
     async apply(userId: string | undefined, input: ApplyForBlockerInput) {
+        const cleanNid = normalizeRwandaNationalId(input.nationalId);
+        if (!isValidRwandaNationalId(cleanNid)) {
+            throw new Error('Please enter a valid 16-digit Rwandan National ID (starts with 1, 2, or 3).');
+        }
+        const cleanEmail = input.email ? input.email.trim().toLowerCase() : '';
+        if (cleanEmail && !isValidStrictEmail(cleanEmail)) {
+            throw new Error('Please enter a valid email address (e.g. name@example.com).');
+        }
+        const normalizedPhone = input.phone ? normalizeInternationalPhone(input.phone) : '';
+        if (input.phone && !isValidInternationalPhone(normalizedPhone)) {
+            throw new Error('Please enter a valid phone number with country code (e.g. +250 788 123 456).');
+        }
+
         let targetUserId = userId;
         let user = targetUserId ? await this.userRepository.findById(targetUserId) : null;
 
@@ -66,10 +86,10 @@ export class BlockerService {
             targetUserId = undefined;
         }
 
-        // Public application without prior login (matches prototype Become a Blocker flow)
+        // Public application without prior login
         if (!user) {
-            if (!input.fullName || !input.phone) {
-                throw new Error('Please enter your full name and MoMo phone number.');
+            if (!input.fullName || !normalizedPhone) {
+                throw new Error('Please enter your full name and phone number with country code.');
             }
             const rawUsername = (input.username || generateUsernameFromName(input.fullName)).trim().toLowerCase();
             if (!/^[a-z0-9._-]{3,30}$/.test(rawUsername)) {
@@ -81,18 +101,18 @@ export class BlockerService {
             }
 
             const pw = input.password || generateTempPassword();
-            if (pw.length < 4) {
-                throw new Error('Password must be at least 4 characters.');
+            if (pw.length < 8) {
+                throw new Error('Password must be at least 8 characters.');
             }
 
             // Check if phone or email already exists
-            let existingUser = await this.userRepository.findByPhone(input.phone.trim());
-            if (!existingUser && input.email) {
-                existingUser = await this.userRepository.findByEmail(input.email.trim());
+            let existingUser = await this.userRepository.findByPhone(normalizedPhone);
+            if (!existingUser && cleanEmail) {
+                existingUser = await this.userRepository.findByEmail(cleanEmail);
             }
 
             const nameParts = input.fullName.trim().split(/\s+/);
-            const firstName = nameParts[0] || 'Blocker';
+            const firstName = nameParts[0] || 'Broker';
             const lastName = nameParts.slice(1).join(' ') || '';
             const passwordHash = await bcrypt.hash(pw, PASSWORD_SALT_ROUNDS);
 
@@ -100,8 +120,8 @@ export class BlockerService {
                 await this.userRepository.updateProfile(existingUser.id, {
                     firstName,
                     lastName,
-                    phone: input.phone.trim(),
-                    email: input.email || existingUser.email,
+                    phone: normalizedPhone,
+                    email: cleanEmail || existingUser.email,
                     username: rawUsername,
                 });
                 await this.userRepository.updatePassword(existingUser.id, passwordHash, false);
@@ -114,8 +134,8 @@ export class BlockerService {
                 }
                 const created = await this.userRepository.create({
                     roleId: userRoleId,
-                    phone: input.phone.trim(),
-                    email: input.email ? input.email.trim().toLowerCase() : undefined,
+                    phone: normalizedPhone,
+                    email: cleanEmail || undefined,
                     username: rawUsername,
                     passwordHash,
                     firstName,
@@ -133,8 +153,8 @@ export class BlockerService {
                 updates.firstName = parts[0] || user.first_name;
                 updates.lastName = parts.slice(1).join(' ') || user.last_name;
             }
-            if (input.phone) updates.phone = input.phone.trim();
-            if (input.email) updates.email = input.email.trim().toLowerCase();
+            if (normalizedPhone) updates.phone = normalizedPhone;
+            if (cleanEmail) updates.email = cleanEmail;
             if (input.username) {
                 const rawUsername = input.username.trim().toLowerCase();
                 if (!/^[a-z0-9._-]{3,30}$/.test(rawUsername)) {
@@ -146,8 +166,8 @@ export class BlockerService {
                 user = await this.userRepository.updateProfile(user.id, updates);
             }
             if (input.password) {
-                if (input.password.length < 4) {
-                    throw new Error('Password must be at least 4 characters.');
+                if (input.password.length < 8) {
+                    throw new Error('Password must be at least 8 characters.');
                 }
                 const passwordHash = await bcrypt.hash(input.password, PASSWORD_SALT_ROUNDS);
                 await this.userRepository.updatePassword(user.id, passwordHash, false);
@@ -160,21 +180,21 @@ export class BlockerService {
 
         const existingProfile = await this.blockerRepository.findByUserId(targetUserId);
         if (existingProfile && existingProfile.status === 'APPROVED') {
-            throw new Error('Your Blocker account is already approved');
+            throw new Error('Your Broker account is already approved');
         }
 
         let application;
         try {
             application = await this.blockerRepository.create({
                 userId: targetUserId,
-                nationalId: input.nationalId.trim(),
+                nationalId: cleanNid,
                 operatingLocationId: input.operatingLocationId,
                 areaText: input.areaText,
                 agreementDocumentPath: input.agreementDocumentPath,
             });
         } catch (dbErr: any) {
             if (dbErr?.code === '23505' && String(dbErr?.constraint || '').includes('national_id')) {
-                throw new Error('This National ID is already registered with another blocker application');
+                throw new Error('This National ID is already registered with another broker application');
             }
             throw dbErr;
         }
@@ -183,7 +203,7 @@ export class BlockerService {
         await db
             .query(`INSERT INTO audit_logs (actor_id, action) VALUES ($1, $2)`, [
                 targetUserId,
-                `📝 New blocker application from ${displayName} (${input.areaText || 'Rwanda'})`,
+                `📝 New broker application from ${displayName} (${input.areaText || 'Rwanda'})`,
             ])
             .catch(() => {});
 
@@ -192,11 +212,11 @@ export class BlockerService {
             emailService
                 .sendBlockerApplicationEmail(user.email, displayName)
                 .catch((emailErr) => {
-                    console.error('Failed to send blocker application email:', emailErr);
+                    console.error('Failed to send broker application email:', emailErr);
                 });
         }
 
-        // Notify Admin(s) via email that a new Blocker Application is pending review
+        // Notify Admin(s) via email that a new Broker Application is pending review
         db.query(
             `SELECT u.email FROM users u INNER JOIN roles r ON r.id = u.role_id WHERE r.name = 'ADMIN' AND u.email IS NOT NULL`
         )
@@ -207,9 +227,9 @@ export class BlockerService {
                     emailService
                         .sendBulkAlertEmails(
                             adminEmails,
-                            `Guraaha Admin – New Blocker Application: ${displayName}`,
-                            `New Blocker Application Submitted`,
-                            `${displayName} (@${user.username || ''}, Phone: ${user.phone || ''}, District: ${input.areaText || 'Rwanda'}) has applied to become a verified Blocker and is awaiting your review in the Admin Panel.`
+                            `Guraaha Admin – New Broker Application: ${displayName}`,
+                            `New Broker Application Submitted`,
+                            `${displayName} (@${user.username || ''}, Phone: ${user.phone || ''}, District: ${input.areaText || 'Rwanda'}) has applied to become a verified Broker and is awaiting your review in the Admin Panel.`
                         )
                         .catch(() => {});
                 }
@@ -222,7 +242,7 @@ export class BlockerService {
     async getApplicationById(id: string) {
         const application = await this.blockerRepository.findById(id);
         if (!application) {
-            throw new Error('Blocker application not found');
+            throw new Error('Broker application not found');
         }
         return application;
     }
@@ -230,7 +250,7 @@ export class BlockerService {
     async getApplicationByUserId(userId: string) {
         const application = await this.blockerRepository.findByUserId(userId);
         if (!application) {
-            throw new Error('No blocker application found for this user');
+            throw new Error('No broker application found for this user');
         }
         return application;
     }

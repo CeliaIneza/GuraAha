@@ -260,11 +260,11 @@ export const SettingsTab = ({
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 text-brand-green" />
                     <span className="font-bold text-sm text-brand-ink">
-                      Blocker (Verified Agent) Contact Fee
+                      Broker (Verified Agent) Contact Fee
                     </span>
                   </div>
                   <p className="text-xs text-brand-ink-soft mt-1">
-                    Charged when a buyer unlocks the assigned blocker's phone number for guided viewing.
+                    Charged when a buyer unlocks the assigned broker&apos;s phone number for guided viewing.
                   </p>
                 </div>
                 <div className="flex items-center gap-2 pt-1">
@@ -294,7 +294,7 @@ export const SettingsTab = ({
                     </span>
                   </div>
                   <p className="text-xs text-brand-ink-soft mt-1">
-                    Charged when a buyer chooses to unlock the direct landlord or seller's phone number.
+                    Charged when a buyer chooses to unlock the direct landlord or seller&apos;s phone number.
                   </p>
                 </div>
                 <div className="flex items-center gap-2 pt-1">
@@ -325,10 +325,10 @@ export const SettingsTab = ({
                 </div>
                 <div>
                   <h4 className="font-bold text-sm sm:text-base text-brand-ink">
-                    Membership & Subscription Plans
+                    Membership &amp; Subscription Plans
                   </h4>
                   <p className="text-xs text-brand-ink-soft mt-0.5">
-                    Configure weekly (7 days) and monthly (30 days) prices for Blocker Pro, VIP Room, and Unlimited Unlock passes.
+                    Configure weekly (7 days) and monthly (30 days) prices for Broker Pro, VIP Room, and Unlimited Unlock passes.
                   </p>
                 </div>
               </div>
@@ -349,15 +349,15 @@ export const SettingsTab = ({
             </div>
 
             <div className="p-5 grid grid-cols-1 lg:grid-cols-3 gap-4">
-              {/* Blocker Pro */}
+              {/* Broker Pro */}
               <div className="p-4 rounded-[10px] border border-brand-line bg-brand-bg-soft/20 space-y-4">
                 <div>
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-brand-pale text-brand-green mb-2">
-                    <ShieldCheck className="w-3.5 h-3.5" /> For Blockers
+                    <ShieldCheck className="w-3.5 h-3.5" /> For Brokers
                   </span>
-                  <h5 className="font-bold text-sm text-brand-ink">Blocker Pro Plan</h5>
+                  <h5 className="font-bold text-sm text-brand-ink">Broker Pro Plan</h5>
                   <p className="text-xs text-brand-ink-soft mt-0.5">
-                    Allows approved blockers to publish and manage verified property listings.
+                    Allows approved brokers to publish and manage verified property listings.
                   </p>
                 </div>
 
@@ -483,7 +483,7 @@ export const SettingsTab = ({
                   </span>
                   <h5 className="font-bold text-sm text-brand-ink">Unlimited Unlock Pass</h5>
                   <p className="text-xs text-brand-ink-soft mt-0.5">
-                    Allows active house-hunters to unlock blocker contacts without paying per listing.
+                    Allows active house-hunters to unlock broker contacts without paying per listing.
                   </p>
                 </div>
 
@@ -666,7 +666,7 @@ export const SettingsTab = ({
           {/* 4. SECURITY & SESSION TIMEOUT */}
           <div className="rounded-[12px] border border-brand-line bg-white overflow-hidden shadow-2xs">
             <div className="px-5 py-4 bg-brand-bg-soft/60 border-b border-brand-line flex items-start gap-3">
-              <div className="w-10 h-10 rounded-[9px] bg-[#E7F2EA] text-[#024e1b] flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-10 h-10 rounded-[9px] bg-[#E7F2EA] text-[#054E1E] flex items-center justify-center shrink-0 mt-0.5">
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <div>
@@ -674,7 +674,7 @@ export const SettingsTab = ({
                   Security &amp; Auto-Logout
                 </h4>
                 <p className="text-xs text-brand-ink-soft mt-0.5">
-                  Configure how long Admin and Blocker sessions can remain idle before showing a 2-minute warning and signing out automatically.
+                  Configure how long Admin and Broker sessions can remain idle before showing a 2-minute warning and signing out automatically.
                 </p>
               </div>
             </div>
@@ -682,9 +682,9 @@ export const SettingsTab = ({
             <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="max-w-md">
                 <div className="flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-[#b6822b]" />
+                  <Clock className="w-4 h-4 text-[#CF9A3F]" />
                   <span className="font-bold text-sm text-brand-ink">
-                    Admin &amp; Blocker Inactivity Timeout
+                    Admin &amp; Broker Inactivity Timeout
                   </span>
                 </div>
                 <p className="text-xs text-brand-ink-soft mt-1">

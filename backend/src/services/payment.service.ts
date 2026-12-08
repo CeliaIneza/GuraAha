@@ -126,12 +126,28 @@ export class PaymentService {
 
   async getMine(userId: string) {
     const payments = await this.paymentRepository.findByUserId(userId);
-    for (const p of payments) {
-      if (p.status === 'PENDING' && p.provider_reference) {
-        await this.syncPendingPayment(p.id).catch(() => {});
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    const recentPending = payments
+      .filter(
+        (p) =>
+          p.status === 'PENDING' &&
+          Boolean(p.provider_reference) &&
+          new Date(p.created_at).getTime() >= cutoff
+      )
+      .slice(0, 3);
+
+    if (recentPending.length > 0) {
+      const results = await Promise.allSettled(
+        recentPending.map((p) => this.syncPendingPayment(p.id))
+      );
+      const anyChanged = results.some(
+        (r) => r.status === 'fulfilled' && r.value && r.value.status !== 'PENDING'
+      );
+      if (anyChanged) {
+        return this.paymentRepository.findByUserId(userId);
       }
     }
-    return this.paymentRepository.findByUserId(userId);
+    return payments;
   }
 
   async getById(paymentId: string) {

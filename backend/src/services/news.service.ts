@@ -2,6 +2,8 @@ import { NewsRepository, CreateNewsArticleInput, NewsArticleRow } from "../repos
 import { NotificationRepository } from "../repositories/notification.repository";
 import { AlertSubscriptionRepository } from "../repositories/alert-subscription.repository";
 import { EmailService } from "./email.service";
+// TODO (future): Uncomment to re-enable WhatsApp alerts
+// import { WhatsAppService } from "./whatsapp.service";
 
 export interface PublishAndNotifyInput {
   topic: string;
@@ -15,8 +17,8 @@ export interface PublishAndNotifyInput {
   imageUrl?: string | null;
   readTime?: string;
   targetDistricts?: string[] | null;
-  channels?: string[]; // ['IN_APP', 'EMAIL', 'NEWS_PAGE']
-  audience?: 'Everyone' | 'Alert subscribers only' | 'VIP subscribers only' | 'Blockers only';
+  channels?: string[]; // ['IN_APP', 'EMAIL', 'NEWS_PAGE'] (future: 'WHATSAPP')
+  audience?: 'Everyone' | 'Alert subscribers only' | 'VIP subscribers only' | 'Blockers only' | 'Brokers only';
 }
 
 export class NewsService {
@@ -25,6 +27,8 @@ export class NewsService {
     private readonly notificationRepository: NotificationRepository = new NotificationRepository(),
     private readonly alertSubscriptionRepository: AlertSubscriptionRepository = new AlertSubscriptionRepository(),
     private readonly emailService: EmailService = new EmailService()
+    // TODO (future): Uncomment to re-enable WhatsApp alerts
+    // private readonly whatsappService: WhatsAppService = new WhatsAppService()
   ) {}
 
   async getPublishedArticles(filters: { topic?: string; district?: string; page?: number; limit?: number }) {
@@ -60,6 +64,8 @@ export class NewsService {
     article: NewsArticleRow;
     inAppNotified: boolean;
     emailRecipientsCount: number;
+    whatsappSent: number;
+    whatsappConfigured: boolean;
   }> {
     const article = await this.newsRepository.create({
       topic: input.topic,
@@ -79,6 +85,7 @@ export class NewsService {
     const channels = input.channels ?? ['IN_APP', 'EMAIL', 'NEWS_PAGE'];
     let inAppNotified = false;
     let emailRecipientsCount = 0;
+    const whatsappSent = 0;
 
     if (channels.includes('IN_APP')) {
       const headline = input.titleEn || input.titleRw || input.titleFr || input.summary;
@@ -98,8 +105,7 @@ export class NewsService {
       inAppNotified = true;
     }
 
-    // 2. Outward Email fan-out to matching alert subscribers
-    if (channels.includes('EMAIL') || channels.includes('SMS') || channels.includes('WHATSAPP')) {
+    if (channels.includes('EMAIL')) {
       const subscribers = await this.alertSubscriptionRepository.findMatchingSubscribers(
         input.topic,
         input.targetDistricts
@@ -109,22 +115,36 @@ export class NewsService {
         .map((s) => s.email)
         .filter((e): e is string => Boolean(e));
 
+      const headline = input.titleEn || input.titleRw || input.titleFr || 'Guraaha Update';
       if (emails.length > 0) {
-        const headline = input.titleEn || input.titleRw || input.titleFr || 'GuraAha Update';
-        await this.emailService.sendBulkAlertEmails(
+        const res = await this.emailService.sendBulkAlertEmails(
           emails,
-          `[GuraAha Alert] ${headline}`,
+          `[Guraaha Alert] ${headline}`,
           headline,
           input.summary
         );
-        emailRecipientsCount = emails.length;
+        emailRecipientsCount = res.sent;
       }
+
+      // TODO (future): Uncomment to re-enable WhatsApp alerts for matching subscribers
+      // if (channels.includes('WHATSAPP') || channels.includes('SMS')) {
+      //   const phones = subscribers
+      //     .map((s) => s.phone)
+      //     .filter((p): p is string => Boolean(p));
+      //   const waRes = await this.whatsappService.sendBulkMessages(
+      //     phones,
+      //     `📰 *Guraaha Update*: ${headline}\n\n${input.summary}`
+      //   );
+      //   whatsappSent = waRes.sent;
+      // }
     }
 
     return {
       article,
       inAppNotified,
       emailRecipientsCount,
+      whatsappSent,
+      whatsappConfigured: false,
     };
   }
 }

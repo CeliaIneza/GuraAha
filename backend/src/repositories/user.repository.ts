@@ -61,15 +61,54 @@ const ENRICHED_USER_SELECT = `
   LEFT JOIN locations loc_parent ON loc_parent.id = loc.parent_id
 `;
 
-function extractCorePhoneDigits(raw: string): string {
-  const digits = String(raw || "").replace(/\D/g, "");
-  if (digits.startsWith("250") && digits.length === 12) {
-    return digits.slice(3); // 9 digits e.g. 788123456
+function buildPhoneCandidates(raw: string): { exactForms: string[]; digitForms: string[] } {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed) return { exactForms: [], digitForms: [] };
+
+  const digits = trimmed.replace(/\D/g, "");
+  const exactSet = new Set<string>([trimmed]);
+  const digitSet = new Set<string>();
+  if (digits) digitSet.add(digits);
+
+  // Explicit +<countrycode> or 00<countrycode>
+  if (trimmed.startsWith("+") || trimmed.startsWith("00")) {
+    const cleanDigits = trimmed.startsWith("00") ? digits.slice(2) : digits;
+    if (cleanDigits) {
+      exactSet.add(`+${cleanDigits}`);
+      digitSet.add(cleanDigits);
+      if (cleanDigits.startsWith("250") && cleanDigits.length === 12) {
+        const local = `0${cleanDigits.slice(3)}`;
+        exactSet.add(local);
+        digitSet.add(local);
+      }
+    }
+  } else if (/^07[2389]\d{7}$/.test(digits)) {
+    const intl = `250${digits.slice(1)}`;
+    exactSet.add(`+${intl}`);
+    exactSet.add(digits);
+    digitSet.add(digits);
+    digitSet.add(intl);
+  } else if (/^7[2389]\d{7}$/.test(digits)) {
+    const intl = `250${digits}`;
+    exactSet.add(`+${intl}`);
+    exactSet.add(`0${digits}`);
+    digitSet.add(`0${digits}`);
+    digitSet.add(intl);
+  } else if (/^2507[2389]\d{7}$/.test(digits)) {
+    const local = `0${digits.slice(3)}`;
+    exactSet.add(`+${digits}`);
+    exactSet.add(local);
+    digitSet.add(digits);
+    digitSet.add(local);
+  } else if (digits.length >= 8) {
+    exactSet.add(`+${digits}`);
+    digitSet.add(digits);
   }
-  if (digits.startsWith("0") && digits.length === 10) {
-    return digits.slice(1); // 9 digits e.g. 788123456
-  }
-  return digits;
+
+  return {
+    exactForms: Array.from(exactSet).filter(Boolean),
+    digitForms: Array.from(digitSet).filter((d) => d.length >= 7),
+  };
 }
 
 export class UserRepository {
@@ -82,16 +121,17 @@ export class UserRepository {
   }
 
   async findByPhone(phone: string, executor: QueryExecutor = db) {
-    const trimmed = String(phone || "").trim();
-    const coreDigits = extractCorePhoneDigits(trimmed);
+    const { exactForms, digitForms } = buildPhoneCandidates(phone);
+    if (exactForms.length === 0 && digitForms.length === 0) return null;
+
     const result = await executor.query(
       `
       ${ENRICHED_USER_SELECT}
-      WHERE u.phone = $1
-         OR ($2 <> '' AND LENGTH($2) >= 8 AND RIGHT(REGEXP_REPLACE(u.phone, '[^0-9]', '', 'g'), 9) = RIGHT($2, 9))
+      WHERE u.phone = ANY($1::text[])
+         OR (cardinality($2::text[]) > 0 AND REGEXP_REPLACE(u.phone, '[^0-9]', '', 'g') = ANY($2::text[]))
       LIMIT 1
       `,
-      [trimmed, coreDigits],
+      [exactForms, digitForms],
     );
     return result.rows[0] ?? null;
   }

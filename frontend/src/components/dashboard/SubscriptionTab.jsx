@@ -35,13 +35,13 @@ export const SubscriptionTab = ({ subscription, isBlocker: isBlockerProp }) => {
 
   return (
     <div className="space-y-6">
-      {/* ── Blocker Pro Subscription (Only for Blockers) ── */}
+      {/* ── Broker Pro Subscription (Only for Brokers) ── */}
       {isBlocker && (
         <Card className="rounded-[12px] border-brand-line bg-white shadow-xs p-6 sm:p-8 space-y-5">
           <div className="flex items-center gap-2.5">
             <ShieldCheck className="w-5 h-5 text-brand-green" />
             <CardTitle className="text-xl font-bold text-brand-ink">
-              Blocker Pro Subscription
+              Broker Pro Subscription
             </CardTitle>
           </div>
 
@@ -53,9 +53,9 @@ export const SubscriptionTab = ({ subscription, isBlocker: isBlockerProp }) => {
               <div className="text-lg font-bold text-brand-ink">
                 {isBlockerActive
                   ? blockerRecord?.plan?.includes("WEEK")
-                    ? "Weekly Blocker Pro"
-                    : "Monthly Blocker Pro"
-                  : "No Active Blocker Pro Subscription"}
+                    ? "Weekly Broker Pro"
+                    : "Monthly Broker Pro"
+                  : "No Active Broker Pro Subscription"}
               </div>
               <p className="text-xs text-brand-ink-soft mt-0.5">
                 {isBlockerActive && blockerExpires ? (
@@ -75,7 +75,7 @@ export const SubscriptionTab = ({ subscription, isBlocker: isBlockerProp }) => {
                   openMoMo?.({
                     kind: "subscription-weekly",
                     amount: settings?.blockerProWeekly || 1500,
-                    title: "Blocker Pro (Weekly)",
+                    title: "Broker Pro (Weekly)",
                     listingId: null,
                   })
                 }
@@ -90,7 +90,7 @@ export const SubscriptionTab = ({ subscription, isBlocker: isBlockerProp }) => {
                   openMoMo?.({
                     kind: "subscription-monthly",
                     amount: settings?.blockerProMonthly || 5000,
-                    title: "Blocker Pro (Monthly)",
+                    title: "Broker Pro (Monthly)",
                     listingId: null,
                   })
                 }
@@ -104,7 +104,7 @@ export const SubscriptionTab = ({ subscription, isBlocker: isBlockerProp }) => {
         </Card>
       )}
 
-      {/* ── Buyer & Investor Subscriptions (Always shown for Users, also accessible to Blockers) ── */}
+      {/* ── Buyer & Investor Subscriptions ── */}
       {!isBlocker && (
         <>
           <Card className="rounded-[12px] border-brand-line bg-white shadow-xs p-6 sm:p-8 space-y-5">
@@ -194,7 +194,7 @@ export const SubscriptionTab = ({ subscription, isBlocker: isBlockerProp }) => {
                   Unlimited Contact Unlock Pass
                 </CardTitle>
                 <p className="text-xs text-brand-ink-soft mt-0.5">
-                  Reveal Blocker and Owner phone numbers on any public listing without paying per-listing unlock fees.
+                  Reveal Broker and Owner phone numbers on any public listing without paying per-listing unlock fees.
                 </p>
               </div>
             </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import { blockersApi } from '../api/blockers';
@@ -12,6 +12,7 @@ import {
   SidebarTrigger,
 } from '../components/ui/sidebar';
 import { DashboardSidebar } from '../components/DashboardSidebar';
+import { PasswordInput } from '../components/PasswordInput';
 import { Button } from '../components/ui/button';
 import { AdminStats } from '../components/admin/AdminStats';
 import { isSubActive } from '../components/admin/AdminShared';
@@ -27,6 +28,11 @@ import { LocationsTab } from '../components/admin/LocationsTab';
 import { SubscriptionsTab } from '../components/admin/SubscriptionsTab';
 import { PartnersTab } from '../components/admin/PartnersTab';
 import { SettingsTab } from '../components/admin/SettingsTab';
+import {
+  isValidInternationalPhone,
+  isValidStrictEmail,
+  normalizeInternationalPhone,
+} from '../utils/validators';
 import {
   BarChart3,
   LayoutDashboard,
@@ -48,7 +54,7 @@ import {
 const TAB_TITLES = {
   overview: 'Admin Overview & Analytics',
   analytics: 'Website Traffic & User Activity',
-  blockers: 'Blocker Applications & Accounts',
+  blockers: 'Broker Applications & Accounts',
   listings: 'Property Listings Management',
   vip: 'VIP Room Promotions',
   categories: 'Property Categories & Features',
@@ -64,6 +70,7 @@ const TAB_TITLES = {
 export const AdminDashboardPage = () => {
   const { user, syncRole } = useAuth();
   const { refreshSettings, categories, t } = useApp();
+  const isFirstTabRender = useRef(true);
 
   const [activeTab, setActiveTab] = useState('overview');
   const [allBlockers, setAllBlockers] = useState([]);
@@ -111,12 +118,29 @@ export const AdminDashboardPage = () => {
 
   const showToast = (msg) => {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 3500);
+    setTimeout(() => setToastMsg(null), 4000);
   };
 
   const handleSaveAdminProfile = async (e) => {
     e.preventDefault();
     setError('');
+    const rawPhone = profileForm.phone.trim();
+    const rawEmail = profileForm.email.trim().toLowerCase();
+    if (!profileForm.fullName.trim() || profileForm.fullName.trim().length < 2) {
+      setError('Please enter your full name.');
+      return;
+    }
+    if (rawPhone && !isValidInternationalPhone(rawPhone)) {
+      setError(
+        'Enter a valid Rwanda or international phone number (e.g. +250 788 123 456 or +1 415 555 0199).'
+      );
+      return;
+    }
+    if (rawEmail && !isValidStrictEmail(rawEmail)) {
+      setError('Enter a valid email address with a domain (e.g. name@example.com).');
+      return;
+    }
+
     setSavingProfile(true);
     try {
       const parts = profileForm.fullName.trim().split(/\s+/);
@@ -126,8 +150,8 @@ export const AdminDashboardPage = () => {
         firstName,
         lastName,
         username: profileForm.username.trim().toLowerCase(),
-        phone: profileForm.phone.trim(),
-        email: profileForm.email.trim(),
+        phone: rawPhone ? normalizeInternationalPhone(rawPhone) : '',
+        email: rawEmail,
       });
       await syncRole();
       showToast('✅ Admin profile updated.');
@@ -145,8 +169,8 @@ export const AdminDashboardPage = () => {
       setError('Please enter your current password.');
       return;
     }
-    if (!pwdForm.newPassword || pwdForm.newPassword.length < 4) {
-      setError('New password must be at least 4 characters.');
+    if (!pwdForm.newPassword || pwdForm.newPassword.length < 8) {
+      setError('New password must be at least 8 characters.');
       return;
     }
     if (pwdForm.newPassword !== pwdForm.confirmPassword) {
@@ -228,9 +252,14 @@ export const AdminDashboardPage = () => {
 
   useEffect(() => {
     refreshAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
+    if (isFirstTabRender.current) {
+      isFirstTabRender.current = false;
+      return;
+    }
     if (
       activeTab === 'overview' ||
       activeTab === 'blockers' ||
@@ -245,7 +274,7 @@ export const AdminDashboardPage = () => {
     }
   }, [activeTab]);
 
-  /* ---------- Blocker actions ---------- */
+  /* ---------- Broker actions ---------- */
   const handleApproveBlocker = async (id) => {
     try {
       const { data } = await blockersApi.approve(id);
@@ -261,13 +290,13 @@ export const AdminDashboardPage = () => {
 
   const handleRejectBlocker = async (id) => {
     const reason = window.prompt(
-      'Reason for rejecting / removing blocker from public:',
+      'Reason for rejecting / removing broker from public:',
       'Removed by administrator'
     );
     if (!reason) return;
     try {
       await blockersApi.reject(id, reason);
-      showToast('Blocker removed from active status.');
+      showToast('Broker removed from active status.');
       loadData();
       refreshSettings?.();
     } catch (err) {
@@ -280,8 +309,8 @@ export const AdminDashboardPage = () => {
       const { data } = await blockersApi.suspend(id);
       showToast(
         data?.status === 'SUSPENDED'
-          ? 'Blocker suspended and listings hidden from public.'
-          : 'Blocker reactivated.'
+          ? 'Broker suspended and listings hidden from public.'
+          : 'Broker reactivated.'
       );
       loadData();
       refreshSettings?.();
@@ -305,14 +334,14 @@ export const AdminDashboardPage = () => {
   const handleDeleteBlocker = async (id) => {
     if (
       !window.confirm(
-        'Are you sure you want to permanently delete this blocker? (Note: Blockers who still own listings cannot be deleted until their listings are removed).'
+        'Are you sure you want to permanently delete this broker? (Note: Brokers who still own listings cannot be deleted until their listings are removed).'
       )
     ) {
       return;
     }
     try {
       await blockersApi.delete(id);
-      showToast('Blocker deleted permanently.');
+      showToast('Broker deleted permanently.');
       loadData();
       refreshSettings?.();
     } catch (err) {
@@ -324,12 +353,12 @@ export const AdminDashboardPage = () => {
     try {
       await blockersApi.adminCreate(form);
       showToast(
-        `Blocker account created! Username: ${form.username} | Password: ${form.password}`
+        `Broker account created! Username: ${form.username} | Password: ${form.password}`
       );
       loadData();
       refreshSettings?.();
     } catch (err) {
-      showToast(err.message || 'Failed to create blocker account');
+      showToast(err.message || 'Failed to create broker account');
     }
   };
 
@@ -337,12 +366,15 @@ export const AdminDashboardPage = () => {
     const num = Math.floor(1000 + Math.random() * 9000);
     const suggested = `Guraaha@${num}`;
     const newPassword = window.prompt(
-      `Enter a temporary password for ${app.first_name || ''} ${app.last_name || ''} (${
+      `Enter a temporary password (min 8 characters) for ${app.first_name || ''} ${app.last_name || ''} (${
         app.username || app.phone
       }):`,
       suggested
     );
-    if (!newPassword || newPassword.trim().length < 4) return;
+    if (!newPassword || newPassword.trim().length < 8) {
+      if (newPassword !== null) showToast('Temporary password must be at least 8 characters.');
+      return;
+    }
     try {
       await blockersApi.adminResetPassword(app.id, {
         newPassword: newPassword.trim(),
@@ -495,7 +527,7 @@ export const AdminDashboardPage = () => {
     {
       id: 'blockers',
       icon: Users,
-      label: 'Blockers',
+      label: 'Brokers',
       badge: pendingBlockers || undefined,
     },
     {
@@ -549,16 +581,16 @@ export const AdminDashboardPage = () => {
   const statCards = [
     {
       id: 'blockers',
-      label: 'Total Blockers',
+      label: 'Total Brokers',
       value: allBlockers.length,
       sub: `${pendingBlockers} pending`,
       icon: Users,
     },
     {
       id: 'blockers',
-      label: 'Approved Blockers',
+      label: 'Approved Brokers',
       value: approvedBlockers,
-      sub: 'active agents',
+      sub: 'verified brokers',
       icon: Users,
     },
     {
@@ -622,7 +654,7 @@ export const AdminDashboardPage = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab('profile')}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-[6px] bg-brand-pale text-[#024e1b] border border-[#024e1b]/20 hover:bg-[#024e1b] hover:text-white transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-[6px] bg-brand-pale text-[#054E1E] border border-[#054E1E]/20 hover:bg-[#054E1E] hover:text-white transition-colors cursor-pointer"
                 title="Edit Admin Profile & Password"
               >
                 <UserCog className="w-3.5 h-3.5" />
@@ -633,8 +665,9 @@ export const AdminDashboardPage = () => {
 
           {/* Toast */}
           {toastMsg && (
-            <div className="fixed top-4 right-4 z-[125] bg-[#022d10] text-white border border-[#ce993e]/50 px-5 py-3 rounded-[9px] shadow-2xl text-sm font-semibold flex items-center gap-2">
-              <Check className="w-4 h-4 text-[#ce993e]" /> {toastMsg}
+            <div className="fixed top-4 right-4 z-[125] bg-[#033715] text-white border border-[#CF9A3F]/60 px-5 py-3 rounded-[9px] shadow-2xl text-sm font-semibold flex items-center gap-2 max-w-md">
+              <Check className="w-4 h-4 text-[#CF9A3F] shrink-0" />
+              <span>{toastMsg}</span>
             </div>
           )}
 
@@ -739,7 +772,7 @@ export const AdminDashboardPage = () => {
                 <div className="flex items-center justify-between mb-6">
                   <div>
                     <h3 className="text-xl font-bold text-brand-ink">
-                      👤 Admin Profile & Password
+                      👤 Admin Profile &amp; Password
                     </h3>
                     <p className="text-xs text-brand-ink-soft mt-1">
                       View and update your administrator profile details or change your password.
@@ -749,8 +782,8 @@ export const AdminDashboardPage = () => {
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                   {/* Profile Details Form */}
-                  <form onSubmit={handleSaveAdminProfile} className="space-y-4">
-                    <div className="text-xs font-extrabold uppercase tracking-wider text-brand-green-dark">
+                  <form onSubmit={handleSaveAdminProfile} noValidate className="space-y-4">
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-[#054E1E]">
                       Profile details
                     </div>
                     <div>
@@ -786,11 +819,12 @@ export const AdminDashboardPage = () => {
                           {t('blocker_phone') || 'Phone number'}
                         </label>
                         <input
-                          type="text"
+                          type="tel"
                           value={profileForm.phone}
                           onChange={(e) =>
                             setProfileForm((p) => ({ ...p, phone: e.target.value }))
                           }
+                          placeholder="+250 788... or +1..."
                           className="w-full h-11 px-3.5 rounded-[9px] border border-brand-line bg-white text-sm"
                         />
                       </div>
@@ -811,29 +845,28 @@ export const AdminDashboardPage = () => {
                     <button
                       type="submit"
                       disabled={savingProfile}
-                      className="px-5 py-2.5 rounded-[9px] bg-brand-green hover:bg-brand-green-dark text-white font-semibold text-sm cursor-pointer transition-colors"
+                      className="px-5 py-2.5 rounded-[9px] bg-[#054E1E] hover:bg-[#033715] text-white font-semibold text-sm cursor-pointer transition-colors"
                     >
                       {savingProfile ? 'Saving…' : t('dash_save_profile') || 'Save profile'}
                     </button>
                   </form>
 
                   {/* Change Password Form */}
-                  <form onSubmit={handleChangeAdminPassword} className="space-y-4">
-                    <div className="text-xs font-extrabold uppercase tracking-wider text-brand-green-dark">
+                  <form onSubmit={handleChangeAdminPassword} noValidate className="space-y-4">
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-[#054E1E]">
                       🔑 {t('dash_change_pwd') || 'Change password'}
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-brand-ink mb-1">
                         {t('dash_cur_pwd') || 'Current password'}
                       </label>
-                      <input
-                        type="password"
+                      <PasswordInput
                         value={pwdForm.currentPassword}
                         onChange={(e) =>
                           setPwdForm((p) => ({ ...p, currentPassword: e.target.value }))
                         }
                         placeholder="••••••••"
-                        className="w-full h-11 px-3.5 rounded-[9px] border border-brand-line bg-white text-sm"
+                        autoComplete="current-password"
                       />
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -841,35 +874,35 @@ export const AdminDashboardPage = () => {
                         <label className="block text-xs font-semibold text-brand-ink mb-1">
                           {t('dash_new_pwd') || 'New password'}
                         </label>
-                        <input
-                          type="password"
+                        <PasswordInput
                           value={pwdForm.newPassword}
                           onChange={(e) =>
                             setPwdForm((p) => ({ ...p, newPassword: e.target.value }))
                           }
-                          placeholder="At least 4 characters"
-                          className="w-full h-11 px-3.5 rounded-[9px] border border-brand-line bg-white text-sm"
+                          placeholder="At least 8 characters"
+                          minLength={8}
+                          autoComplete="new-password"
                         />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-brand-ink mb-1">
                           {t('dash_rep_pwd') || 'Repeat new password'}
                         </label>
-                        <input
-                          type="password"
+                        <PasswordInput
                           value={pwdForm.confirmPassword}
                           onChange={(e) =>
                             setPwdForm((p) => ({ ...p, confirmPassword: e.target.value }))
                           }
                           placeholder="Confirm new password"
-                          className="w-full h-11 px-3.5 rounded-[9px] border border-brand-line bg-white text-sm"
+                          minLength={8}
+                          autoComplete="new-password"
                         />
                       </div>
                     </div>
                     <button
                       type="submit"
                       disabled={savingPwd}
-                      className="px-5 py-2.5 rounded-[9px] bg-brand-green hover:bg-brand-green-dark text-white font-semibold text-sm cursor-pointer transition-colors"
+                      className="px-5 py-2.5 rounded-[9px] bg-[#054E1E] hover:bg-[#033715] text-white font-semibold text-sm cursor-pointer transition-colors"
                     >
                       {savingPwd ? 'Updating…' : t('dash_update_pwd') || 'Update password'}
                     </button>

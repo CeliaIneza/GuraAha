@@ -8,8 +8,8 @@ function createBrandPinIcon() {
     className: 'guraaha-custom-pin',
     html: `<div style="width:30px;height:30px;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-100%);">
       <svg width="28" height="36" viewBox="0 0 28 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M14 0C6.268 0 0 6.268 0 14C0 24.5 14 36 14 36C14 36 28 24.5 28 14C28 6.268 21.732 0 14 0Z" fill="#024e1b" stroke="#ce993e" stroke-width="2"/>
-        <circle cx="14" cy="14" r="5.5" fill="#ce993e"/>
+        <path d="M14 0C6.268 0 0 6.268 0 14C0 24.5 14 36 14 36C14 36 28 24.5 28 14C28 6.268 21.732 0 14 0Z" fill="#054e1e" stroke="#cf9a3f" stroke-width="2"/>
+        <circle cx="14" cy="14" r="5.5" fill="#cf9a3f"/>
       </svg>
     </div>`,
     iconSize: [0, 0],
@@ -132,8 +132,8 @@ export const PropertyMap = ({
       map.setView(areaCenter.coords, areaCenter.zoom);
       if (!interactive) {
         circleRef.current = L.circle(areaCenter.coords, {
-          color: '#ce993e',
-          fillColor: '#024e1b',
+          color: '#cf9a3f',
+          fillColor: '#054e1e',
           fillOpacity: 0.14,
           weight: 2,
           radius: 1800,
@@ -166,7 +166,7 @@ export const PropertyMap = ({
       {interactive && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="text-brand-ink-soft flex items-center gap-1.5">
-            <MapPin className="w-3.5 h-3.5 text-[#024e1b] shrink-0" />
+            <MapPin className="w-3.5 h-3.5 text-[#054e1e] shrink-0" />
             <span>
               Click on the map or drag the pin to set exact location (optional).
             </span>
@@ -175,7 +175,7 @@ export const PropertyMap = ({
             <button
               type="button"
               onClick={handleUseMyLocation}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] border border-[#024e1b]/30 bg-[#E7F2EA] text-[#024e1b] font-semibold hover:bg-[#024e1b] hover:text-white transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] border border-[#054e1e]/30 bg-[#E7F2EA] text-[#054e1e] font-semibold hover:bg-[#054e1e] hover:text-white transition-colors cursor-pointer"
             >
               <LocateFixed className="w-3.5 h-3.5" />
               <span>Use my GPS</span>
@@ -201,7 +201,7 @@ export const PropertyMap = ({
       />
 
       {interactive && hasExactCoords && (
-        <div className="text-[11px] font-mono text-[#024e1b] bg-[#E7F2EA]/70 border border-[#024e1b]/20 px-3 py-1.5 rounded-lg inline-flex items-center gap-2">
+        <div className="text-[11px] font-mono text-[#054e1e] bg-[#E7F2EA]/70 border border-[#054e1e]/20 px-3 py-1.5 rounded-lg inline-flex items-center gap-2">
           <span>Pinned coordinates:</span>
           <b>
             {Number(latitude).toFixed(6)}, {Number(longitude).toFixed(6)}

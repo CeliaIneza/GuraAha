@@ -16,6 +16,11 @@ export const LoginPage = () => {
   const [searchParams] = useSearchParams();
   const from = location.state?.from || '';
   const autoOpenMoMo = location.state?.autoOpenMoMo || null;
+  const intent = location.state?.intent || '';
+  const hideBrokerLink = Boolean(
+    location.state?.hideBrokerLink || intent === 'vip' || intent === 'unlock' || autoOpenMoMo
+  );
+  const isVipIntent = intent === 'vip' || from === '/vip-room';
   const isInactivityRedirect = searchParams.get('reason') === 'inactivity';
 
   const [identifier, setIdentifier] = useState('');
@@ -53,7 +58,6 @@ export const LoginPage = () => {
     setError('');
     setSubmitting(true);
     try {
-      // Send universal identifier so backend matches username, email, or phone in any format (078..., 25078..., +25078...)
       const loggedUser = await login({
         identifier: rawId,
         password,
@@ -74,7 +78,7 @@ export const LoginPage = () => {
     } catch (err) {
       setError(
         err.message ||
-          'Invalid username/phone/email or password. Check your details or apply at "Become a Blocker".'
+          'Invalid username/phone/email or password. Check your details and try again.'
       );
     } finally {
       setSubmitting(false);
@@ -87,18 +91,20 @@ export const LoginPage = () => {
         <Card className="rounded-[14px] border-brand-line bg-white shadow-xs overflow-hidden">
           <CardHeader className="p-6 pb-2 text-center flex flex-col items-center">
             <CardTitle className="text-2xl font-bold text-brand-ink">
-              {t('login_title') || 'Log in'}
+              {isVipIntent ? 'VIP Room Access' : t('login_title') || 'Log in'}
             </CardTitle>
             <CardDescription className="text-sm text-brand-ink-soft mt-1.5 leading-relaxed">
-              {t('login_sub')}
+              {isVipIntent
+                ? 'Log in if you are already a member. Not yet? Register.'
+                : t('login_sub')}
             </CardDescription>
           </CardHeader>
 
           <form onSubmit={handleSubmit} noValidate>
             <CardContent className="p-6 sm:p-8 pt-4 space-y-4">
               {isInactivityRedirect && !user && (
-                <div className="flex items-start gap-2.5 p-3.5 rounded-[9px] bg-[#FFF8EA] border border-[#ce993e] text-[#78510d] text-xs sm:text-sm font-medium">
-                  <ShieldAlert className="w-4 h-4 text-[#b6822b] shrink-0 mt-0.5" />
+                <div className="flex items-start gap-2.5 p-3.5 rounded-[9px] bg-[#FFF8EA] border border-[#cf9a3f] text-[#78510d] text-xs sm:text-sm font-medium">
+                  <ShieldAlert className="w-4 h-4 text-[#b3802c] shrink-0 mt-0.5" />
                   <span className="leading-snug">
                     {t('inactivity_logout_msg') ||
                       'You were automatically logged out due to inactivity. Please log in again.'}
@@ -161,7 +167,7 @@ export const LoginPage = () => {
                 </div>
               )}
 
-              {/* Universal Identifier: Username, Phone (MoMo), or Email */}
+              {/* Universal Identifier: Username, Phone, or Email */}
               <div className="space-y-1.5">
                 <label
                   htmlFor="identifier"
@@ -175,7 +181,7 @@ export const LoginPage = () => {
                   required
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="e.g. jean.n or 0788 123 456 or you@email.com"
+                  placeholder="e.g. jean.n or +250 788 123 456 or you@email.com"
                   autoComplete="username"
                   autoCapitalize="none"
                   autoCorrect="off"
@@ -223,24 +229,26 @@ export const LoginPage = () => {
 
               <div className="w-full pt-2 border-t border-brand-line flex flex-col gap-2 text-center text-xs sm:text-sm text-brand-ink-soft">
                 <div>
-                  {t('login_no_account')}{' '}
-                  <Link
-                    to="/become-blocker"
-                    className="text-brand-green font-semibold hover:underline"
-                  >
-                    {t('nav_blocker')} →
-                  </Link>
-                </div>
-                <div>
-                  Looking to buy or rent?{' '}
+                  Not a member yet?{' '}
                   <Link
                     to="/register"
                     state={location.state}
                     className="text-brand-green font-semibold hover:underline"
                   >
-                    {t('auth_create_one_free')}
+                    {t('auth_create_one_free') || 'Register'}
                   </Link>
                 </div>
+                {!hideBrokerLink && (
+                  <div>
+                    {t('login_no_account')}{' '}
+                    <Link
+                      to="/become-broker"
+                      className="text-brand-green font-semibold hover:underline"
+                    >
+                      {t('nav_blocker')} →
+                    </Link>
+                  </div>
+                )}
               </div>
             </CardFooter>
           </form>

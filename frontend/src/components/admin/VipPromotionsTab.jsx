@@ -35,8 +35,16 @@ export const VipPromotionsTab = ({ listings = [], loading, onRefresh, showToast 
 
   const handleSendAlert = async (l) => {
     try {
-      await adminApi.sendVipAlert(l.id);
-      showToast(`📣 VIP deal alert sent via WhatsApp & Email for "${l.title || listingTitle(l)}".`);
+      const res = await adminApi.sendVipAlert(l.id);
+      const d = res?.data || {};
+      const emailPart = `${d.emailsSent || 0} email(s)${d.emailConfigured === false ? ' [SMTP mock]' : ''}`;
+      // TODO (future): Uncomment when WhatsApp alerts are re-enabled
+      // const waPart = d.whatsappConfigured
+      //   ? `${d.whatsappSent || 0} WhatsApp`
+      //   : 'WhatsApp API not configured';
+      showToast(
+        `📣 Alert sent for "${l.title || listingTitle(l)}" (${d.recipientCount || 0} in-app, ${emailPart}).`
+      );
     } catch (err) {
       showToast(err.message || 'Failed to send VIP alert');
     }
@@ -89,12 +97,12 @@ export const VipPromotionsTab = ({ listings = [], loading, onRefresh, showToast 
         <LoadingState />
       ) : vipListings.length > 0 ? (
         <div className="overflow-x-auto">
-          {/* Exact columns: Property | Blocker | Public price | VIP price | Discount check | Public in | Status | Actions */}
+          {/* Exact columns: Property | Broker | Public price | VIP price | Discount check | Public in | Status | Actions */}
           <table className={`${tableClass} min-w-[880px]`}>
             <thead className={theadClass}>
               <tr>
                 <th className="py-3 px-3.5">Property</th>
-                <th className="py-3 px-3.5">Blocker</th>
+                <th className="py-3 px-3.5">Broker</th>
                 <th className="py-3 px-3.5">Public price</th>
                 <th className="py-3 px-3.5">VIP price</th>
                 <th className="py-3 px-3.5">Discount check</th>
@@ -109,7 +117,7 @@ export const VipPromotionsTab = ({ listings = [], loading, onRefresh, showToast 
                 const blocker =
                   `${l.blocker_first_name || ''} ${l.blocker_last_name || ''}`.trim() ||
                   l.blocker ||
-                  'Blocker';
+                  'Broker';
                 const vipPrice = Number(l.price_rwf || l.price || 0);
                 const publicPrice = Number(
                   l.vip_was_price_rwf || l.was || Math.round(vipPrice * 1.2)

@@ -199,7 +199,7 @@ export const CategoriesTab = ({ showToast }) => {
       <Panel
         icon={Layers}
         title={`Property Categories & Sub-Types (${categories.length})`}
-        subtitle="Stored in PostgreSQL and dynamically reflected across Home, Browse, Blocker Post form, and Admin filters"
+        subtitle="Stored in PostgreSQL and dynamically reflected across Home, Browse, Broker Post form, and Admin filters"
         actions={<RefreshButton onClick={handleRefresh} loading={loading} />}
       >
         <div className="space-y-6">
@@ -208,7 +208,7 @@ export const CategoriesTab = ({ showToast }) => {
             onSubmit={handleAddCategory}
             className="p-4 rounded-[12px] bg-brand-bg-soft/60 border border-brand-line space-y-3"
           >
-            <div className="text-xs font-extrabold uppercase tracking-wider text-[#024e1b]">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-[#054E1E]">
               + Add New Property Category
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
@@ -250,7 +250,7 @@ export const CategoriesTab = ({ showToast }) => {
               </div>
               <button
                 type="submit"
-                className="h-10 px-4 rounded-[9px] bg-[#024e1b] hover:bg-[#013b14] text-white font-semibold text-sm flex items-center justify-center gap-1.5 cursor-pointer"
+                className="h-10 px-4 rounded-[9px] bg-[#054E1E] hover:bg-[#033A16] text-white font-semibold text-sm flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add Category</span>
@@ -345,7 +345,7 @@ export const CategoriesTab = ({ showToast }) => {
                       <button
                         type="button"
                         onClick={() => handleAddSubType(cat)}
-                        className="h-9 px-3 rounded-[8px] border border-[#024e1b] text-[#024e1b] hover:bg-[#024e1b] hover:text-white text-xs font-bold cursor-pointer transition-colors"
+                        className="h-9 px-3 rounded-[8px] border border-[#054E1E] text-[#054E1E] hover:bg-[#054E1E] hover:text-white text-xs font-bold cursor-pointer transition-colors"
                       >
                         + Sub-type
                       </button>
@@ -368,7 +368,7 @@ export const CategoriesTab = ({ showToast }) => {
         <div className="space-y-5">
           <form
             onSubmit={handleAddFeature}
-            className="p-4 rounded-[12px] bg-[#FFFDF6] border border-[#ce993e]/50 space-y-3"
+            className="p-4 rounded-[12px] bg-[#FFFDF6] border border-[#CF9A3F]/50 space-y-3"
           >
             <div className="text-xs font-extrabold uppercase tracking-wider text-[#855a14]">
               + Add Property Feature
@@ -412,7 +412,7 @@ export const CategoriesTab = ({ showToast }) => {
               </div>
               <button
                 type="submit"
-                className="h-10 px-4 rounded-[9px] bg-[#ce993e] hover:bg-[#b6822b] text-[#022d10] font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer"
+                className="h-10 px-4 rounded-[9px] bg-[#CF9A3F] hover:bg-[#b6822b] text-[#022d10] font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add Feature</span>
@@ -434,7 +434,7 @@ export const CategoriesTab = ({ showToast }) => {
                   <div className="flex items-center gap-1.5 font-bold text-sm text-brand-ink">
                     <CheckCircle2
                       className={`w-3.5 h-3.5 shrink-0 ${
-                        feat.is_active ? 'text-[#024e1b]' : 'text-gray-400'
+                        feat.is_active ? 'text-[#054E1E]' : 'text-gray-400'
                       }`}
                     />
                     <span className="truncate">{feat.name_en}</span>
@@ -453,7 +453,7 @@ export const CategoriesTab = ({ showToast }) => {
                     onClick={() => handleToggleFeatureActive(feat)}
                     className={`px-2 py-1 rounded text-[10.5px] font-bold cursor-pointer border ${
                       feat.is_active
-                        ? 'border-[#024e1b]/30 text-[#024e1b] bg-[#E7F2EA]'
+                        ? 'border-[#054E1E]/30 text-[#054E1E] bg-[#E7F2EA]'
                         : 'border-gray-300 text-gray-600 bg-white'
                     }`}
                   >

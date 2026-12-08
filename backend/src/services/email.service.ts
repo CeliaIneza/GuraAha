@@ -168,12 +168,12 @@ export class EmailService {
   ): Promise<{ success: boolean; messageId?: string }> {
     const subject = 'Guraaha – Reset Your Password';
     const text = `Hello ${recipientName},\n\nUse the link below to reset your Guraaha password (valid for 1 hour):\n${resetLink}`;
-    const html = `<div style="font-family:sans-serif;max-width:540px;margin:0 auto;padding:28px;border:1px solid #E5E7EB;border-radius:12px;">
-      <h2 style="color:#0F2C26;">Guraaha – Password Reset</h2>
+    const html = `<div style="font-family:'Poppins','Segoe UI',Arial,sans-serif;max-width:540px;margin:0 auto;padding:28px;border:1px solid #E5E7EB;border-radius:12px;">
+      <h2 style="color:#054E1E;">Guraaha – Password Reset</h2>
       <p>Hello <strong>${recipientName}</strong>,</p>
       <p>Click the button below to reset your Guraaha password. This link expires in <strong>1 hour</strong>.</p>
       <div style="text-align:center;margin:28px 0;">
-        <a href="${resetLink}" style="background:#007A66;color:#fff;padding:14px 28px;border-radius:8px;text-decoration:none;font-weight:700;display:inline-block;">Reset Password</a>
+        <a href="${resetLink}" style="background:#054E1E;color:#fff;padding:14px 28px;border-radius:8px;text-decoration:none;font-weight:700;display:inline-block;">Reset Password</a>
       </div>
       <p style="font-size:12px;color:#9CA3AF;">If you did not request a password reset, you can safely ignore this email.</p>
       <hr style="border:none;border-top:1px solid #F3F4F6;margin:20px 0;"/>
@@ -184,12 +184,12 @@ export class EmailService {
   }
 
   async sendBlockerApplicationEmail(to: string, name: string): Promise<void> {
-    const subject = 'Guraaha – Blocker Application Received';
-    const text = `Hello ${name},\n\nThank you for applying to become a Guraaha Blocker! Our compliance team will review your National ID and district registration and notify you once approved.`;
-    const html = `<div style="font-family:sans-serif;max-width:540px;margin:0 auto;padding:28px;border:1px solid #E5E7EB;border-radius:12px;">
-      <h2 style="color:#0F2C26;">Guraaha – Blocker Application Received</h2>
+    const subject = 'Guraaha – Broker Application Received';
+    const text = `Hello ${name},\n\nThank you for applying to become a Guraaha Broker! Our compliance team will review your National ID and district registration and notify you once approved.`;
+    const html = `<div style="font-family:'Poppins','Segoe UI',Arial,sans-serif;max-width:540px;margin:0 auto;padding:28px;border:1px solid #E5E7EB;border-radius:12px;">
+      <h2 style="color:#054E1E;">Guraaha – Broker Application Received</h2>
       <p>Hello <strong>${name}</strong>,</p>
-      <p>Thank you for applying to become a Guraaha Blocker! Our compliance team will review your National ID and district registration.</p>
+      <p>Thank you for applying to become a Guraaha Broker! Our compliance team will review your National ID and district registration.</p>
       <p>You will be notified once your application has been reviewed.</p>
       <hr style="border:none;border-top:1px solid #F3F4F6;margin:20px 0;"/>
       <p style="font-size:11px;color:#9CA3AF;text-align:center;">&copy; ${new Date().getFullYear()} Guraaha Rwanda</p>
@@ -205,23 +205,23 @@ export class EmailService {
     username?: string,
     tempPassword?: string
   ): Promise<void> {
-    const subject = '🎉 Guraaha – Your Blocker Application is Approved!';
-    const text = `Hello ${name},\n\nCongratulations! Your Blocker application has been approved.\nVerification Code: ${verificationCode}${
+    const subject = '🎉 Guraaha – Your Broker Application is Approved!';
+    const text = `Hello ${name},\n\nCongratulations! Your Broker application has been approved.\nVerification Code: ${verificationCode}${
       username ? `\nUsername: ${username}` : ''
     }${tempPassword ? `\nTemporary Password: ${tempPassword}` : ''}\n\nYou can now log in at ${
       env.FRONTEND_URL || 'https://guraaha.com'
     }/login`;
-    const html = `<div style="font-family:sans-serif;max-width:540px;margin:0 auto;padding:28px;border:1px solid #E5E7EB;border-radius:12px;">
-      <h2 style="color:#0F2C26;">🎉 Guraaha – You are now a Blocker!</h2>
+    const html = `<div style="font-family:'Poppins','Segoe UI',Arial,sans-serif;max-width:540px;margin:0 auto;padding:28px;border:1px solid #E5E7EB;border-radius:12px;">
+      <h2 style="color:#054E1E;">🎉 Guraaha – You are now a Broker!</h2>
       <p>Hello <strong>${name}</strong>,</p>
-      <p>Congratulations! Your Blocker application has been <strong>approved</strong>.</p>
-      <div style="background:#F3F4F6;border:1px solid #D1D5DB;border-radius:8px;padding:16px;margin:20px 0;text-align:center;">
-        <p style="margin:0 0 8px;font-size:13px;color:#6B7280;">Your Verification Code</p>
-        <span style="font-size:28px;font-weight:800;letter-spacing:4px;color:#0F2C26;font-family:monospace;">${verificationCode}</span>
-        ${username ? `<p style="margin:10px 0 0;font-size:13px;color:#0F2C26;">Username: <strong>${username}</strong></p>` : ''}
-        ${tempPassword ? `<p style="margin:4px 0 0;font-size:13px;color:#0F2C26;">Temporary Password: <strong>${tempPassword}</strong></p>` : ''}
+      <p>Congratulations! Your Broker application has been <strong>approved</strong>.</p>
+      <div style="background:#F3F7F4;border:1px solid #CF9A3F;border-radius:8px;padding:16px;margin:20px 0;text-align:center;">
+        <p style="margin:0 0 8px;font-size:13px;color:#4B5563;">Your Verification Code</p>
+        <span style="font-size:28px;font-weight:800;letter-spacing:4px;color:#054E1E;font-family:monospace;">${verificationCode}</span>
+        ${username ? `<p style="margin:10px 0 0;font-size:13px;color:#054E1E;">Username: <strong>${username}</strong></p>` : ''}
+        ${tempPassword ? `<p style="margin:4px 0 0;font-size:13px;color:#054E1E;">Temporary Password: <strong>${tempPassword}</strong></p>` : ''}
       </div>
-      <p>You can now log in to your dashboard, subscribe to a Blocker Pro plan, and start posting property listings.</p>
+      <p>You can now log in to your dashboard, subscribe to a Broker Pro plan, and start posting property listings.</p>
       <hr style="border:none;border-top:1px solid #F3F4F6;margin:20px 0;"/>
       <p style="font-size:11px;color:#9CA3AF;text-align:center;">&copy; ${new Date().getFullYear()} Guraaha Rwanda</p>
     </div>`;
@@ -235,11 +235,11 @@ export class EmailService {
     title: string,
     summary: string
   ): Promise<{ success: boolean; messageId?: string }> {
-    const html = `<div style="font-family:sans-serif;max-width:540px;margin:0 auto;padding:28px;border:1px solid #E5E7EB;border-radius:12px;">
-      <h2 style="color:#0F2C26;margin-top:0;">${title}</h2>
+    const html = `<div style="font-family:'Poppins','Segoe UI',Arial,sans-serif;max-width:540px;margin:0 auto;padding:28px;border:1px solid #E5E7EB;border-radius:12px;">
+      <h2 style="color:#054E1E;margin-top:0;">${title}</h2>
       <p style="font-size:14px;line-height:1.6;color:#374151;">${summary}</p>
       <div style="margin:24px 0;">
-        <a href="${env.FRONTEND_URL || 'https://guraaha.com'}" style="background:#007A66;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:700;display:inline-block;">View on Guraaha</a>
+        <a href="${env.FRONTEND_URL || 'https://guraaha.com'}" style="background:#054E1E;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:700;display:inline-block;">View on Guraaha</a>
       </div>
       <hr style="border:none;border-top:1px solid #F3F4F6;margin:20px 0;"/>
       <p style="font-size:11px;color:#9CA3AF;text-align:center;">&copy; ${new Date().getFullYear()} Guraaha Rwanda</p>

@@ -32,16 +32,20 @@ export const AnalyticsTab = ({ showToast }) => {
   const [days, setDays] = useState(30);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
   const [userSearch, setUserSearch] = useState('');
   const [userFilter, setUserFilter] = useState('ALL'); // ALL | USER | BLOCKER | ADMIN | PAYING
 
   const loadAnalytics = async (targetDays = days) => {
     setLoading(true);
+    setFetchError('');
     try {
       const res = await analyticsApi.getAdminAnalytics(targetDays);
       setData(res?.data || null);
     } catch (err) {
-      showToast?.(err?.message || 'Failed to load website analytics');
+      const msg = err?.message || 'Failed to load website analytics';
+      setFetchError(msg);
+      showToast?.(msg);
     } finally {
       setLoading(false);
     }
@@ -111,7 +115,7 @@ export const AnalyticsTab = ({ showToast }) => {
                   onClick={() => setDays(d)}
                   className={`px-2.5 py-1 rounded-[7px] text-xs font-bold cursor-pointer transition-colors ${
                     days === d
-                      ? 'bg-[#024e1b] text-white'
+                      ? 'bg-[#054E1E] text-white'
                       : 'text-brand-ink-soft hover:text-brand-ink'
                   }`}
                 >
@@ -123,6 +127,18 @@ export const AnalyticsTab = ({ showToast }) => {
           </div>
         }
       >
+        {fetchError && (
+          <div className="mb-4 p-3.5 rounded-[10px] bg-red-50 border border-red-200 text-xs sm:text-sm text-red-700 font-medium flex items-center justify-between gap-3">
+            <span>Unable to load analytics: {fetchError}</span>
+            <button
+              type="button"
+              onClick={() => loadAnalytics(days)}
+              className="px-3 py-1 rounded-[7px] bg-white border border-red-300 text-red-700 text-xs font-bold cursor-pointer shrink-0"
+            >
+              Retry
+            </button>
+          </div>
+        )}
         {loading && !data ? (
           <LoadingState label="Loading analytics & visitor activity…" />
         ) : (
@@ -132,9 +148,9 @@ export const AnalyticsTab = ({ showToast }) => {
               <div className="rounded-[12px] border border-brand-line bg-gradient-to-br from-[#F4F9F5] to-white p-4">
                 <div className="flex items-center justify-between text-xs font-semibold text-brand-ink-soft">
                   <span>Unique Visitors ({days}d)</span>
-                  <Users className="w-4 h-4 text-[#024e1b]" />
+                  <Users className="w-4 h-4 text-[#054E1E]" />
                 </div>
-                <div className="text-2xl font-extrabold text-[#024e1b] mt-1">
+                <div className="text-2xl font-extrabold text-[#054E1E] mt-1">
                   {Number(traffic.period_unique_visitors || 0).toLocaleString('en-US')}
                 </div>
                 <div className="text-[11px] text-brand-ink-soft mt-1">
@@ -146,7 +162,7 @@ export const AnalyticsTab = ({ showToast }) => {
               <div className="rounded-[12px] border border-brand-line bg-white p-4">
                 <div className="flex items-center justify-between text-xs font-semibold text-brand-ink-soft">
                   <span>Page Views ({days}d)</span>
-                  <Eye className="w-4 h-4 text-[#024e1b]" />
+                  <Eye className="w-4 h-4 text-[#054E1E]" />
                 </div>
                 <div className="text-2xl font-extrabold text-brand-ink mt-1">
                   {Number(traffic.period_page_views || 0).toLocaleString('en-US')}
@@ -161,24 +177,24 @@ export const AnalyticsTab = ({ showToast }) => {
               <div className="rounded-[12px] border border-brand-line bg-white p-4">
                 <div className="flex items-center justify-between text-xs font-semibold text-brand-ink-soft">
                   <span>Registered Accounts</span>
-                  <Activity className="w-4 h-4 text-[#b6822b]" />
+                  <Activity className="w-4 h-4 text-[#CF9A3F]" />
                 </div>
                 <div className="text-2xl font-extrabold text-brand-ink mt-1">
                   {Number(users.total_users || 0).toLocaleString('en-US')}
                 </div>
                 <div className="text-[11px] text-brand-ink-soft mt-1">
-                  Buyers: <b>{users.buyers_count || 0}</b> · Blockers:{' '}
+                  Buyers: <b>{users.buyers_count || 0}</b> · Brokers:{' '}
                   <b>{users.blockers_count || 0}</b> · New ({days}d):{' '}
                   <b>+{users.new_users_period || 0}</b>
                 </div>
               </div>
 
-              <div className="rounded-[12px] border border-[#ce993e]/50 bg-[#FFFDF6] p-4">
-                <div className="flex items-center justify-between text-xs font-semibold text-[#855a14]">
-                  <span>Paying Users & Alerts</span>
-                  <Wallet className="w-4 h-4 text-[#b6822b]" />
+              <div className="rounded-[12px] border border-[#CF9A3F]/50 bg-[#FFFDF6] p-4">
+                <div className="flex items-center justify-between text-xs font-semibold text-[#8c631c]">
+                  <span>Paying Users &amp; Alerts</span>
+                  <Wallet className="w-4 h-4 text-[#CF9A3F]" />
                 </div>
-                <div className="text-2xl font-extrabold text-[#024e1b] mt-1">
+                <div className="text-2xl font-extrabold text-[#054E1E] mt-1">
                   {Number(users.paying_users_count || 0).toLocaleString('en-US')}
                 </div>
                 <div className="text-[11px] text-brand-ink-soft mt-1">
@@ -194,7 +210,7 @@ export const AnalyticsTab = ({ showToast }) => {
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                   <div>
                     <h4 className="font-bold text-sm text-brand-ink">
-                      Daily Page Views & Visitors
+                      Daily Page Views &amp; Visitors
                     </h4>
                     <p className="text-xs text-brand-ink-soft">
                       Hover over any bar to inspect views, visitors, and listing clicks for that date
@@ -202,10 +218,10 @@ export const AnalyticsTab = ({ showToast }) => {
                   </div>
                   <div className="flex items-center gap-3 text-[11px] font-semibold">
                     <span className="inline-flex items-center gap-1">
-                      <span className="w-2.5 h-2.5 rounded-xs bg-[#024e1b]" /> Page views
+                      <span className="w-2.5 h-2.5 rounded-xs bg-[#054E1E]" /> Page views
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <span className="w-2.5 h-2.5 rounded-xs bg-[#ce993e]" /> Unique visitors
+                      <span className="w-2.5 h-2.5 rounded-xs bg-[#CF9A3F]" /> Unique visitors
                     </span>
                   </div>
                 </div>
@@ -234,11 +250,11 @@ export const AnalyticsTab = ({ showToast }) => {
                           <div className="w-full flex items-end justify-center gap-0.5 h-full">
                             <div
                               style={{ height: `${pvHeight}%` }}
-                              className="w-2 sm:w-2.5 rounded-t bg-[#024e1b] group-hover:bg-[#013b14] transition-all"
+                              className="w-2 sm:w-2.5 rounded-t bg-[#054E1E] group-hover:bg-[#033715] transition-all"
                             />
                             <div
                               style={{ height: `${visHeight}%` }}
-                              className="w-1.5 sm:w-2 rounded-t bg-[#ce993e]"
+                              className="w-1.5 sm:w-2 rounded-t bg-[#CF9A3F]"
                             />
                           </div>
                           <span className="text-[9px] text-brand-ink-soft mt-1.5 truncate max-w-full">
@@ -253,7 +269,7 @@ export const AnalyticsTab = ({ showToast }) => {
 
               {/* Device Breakdown & Guest vs Signed-In */}
               <div className="rounded-[12px] border border-brand-line bg-white p-4 sm:p-5 space-y-4">
-                <h4 className="font-bold text-sm text-brand-ink">Devices & Audience Split</h4>
+                <h4 className="font-bold text-sm text-brand-ink">Devices &amp; Audience Split</h4>
 
                 <div className="space-y-3">
                   {devices.length === 0 ? (
@@ -273,7 +289,7 @@ export const AnalyticsTab = ({ showToast }) => {
                         <div key={d.device_type} className="space-y-1">
                           <div className="flex items-center justify-between text-xs font-semibold">
                             <span className="inline-flex items-center gap-1.5 capitalize text-brand-ink">
-                              <Icon className="w-3.5 h-3.5 text-[#024e1b]" />
+                              <Icon className="w-3.5 h-3.5 text-[#054E1E]" />
                               {d.device_type}
                             </span>
                             <span className="text-brand-ink-soft">
@@ -283,7 +299,7 @@ export const AnalyticsTab = ({ showToast }) => {
                           <div className="h-2 rounded-full bg-brand-bg-soft overflow-hidden">
                             <div
                               style={{ width: `${pct}%` }}
-                              className="h-full rounded-full bg-gradient-to-r from-[#024e1b] to-[#ce993e]"
+                              className="h-full rounded-full bg-gradient-to-r from-[#054E1E] to-[#CF9A3F]"
                             />
                           </div>
                         </div>
@@ -303,7 +319,7 @@ export const AnalyticsTab = ({ showToast }) => {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-brand-ink-soft">Active logged accounts ({days}d):</span>
-                    <b className="text-[#024e1b]">{users.active_logged_users_period || 0}</b>
+                    <b className="text-[#054E1E]">{users.active_logged_users_period || 0}</b>
                   </div>
                 </div>
               </div>
@@ -325,7 +341,7 @@ export const AnalyticsTab = ({ showToast }) => {
                         className="py-2 flex items-center justify-between gap-2 text-xs"
                       >
                         <span className="font-mono text-brand-ink truncate">{pg.path}</span>
-                        <span className="shrink-0 font-bold text-[#024e1b]">
+                        <span className="shrink-0 font-bold text-[#054E1E]">
                           {pg.views} views ({pg.unique_visitors} unique)
                         </span>
                       </div>
@@ -351,7 +367,7 @@ export const AnalyticsTab = ({ showToast }) => {
                       >
                         <Link
                           to={`/listing/${item.id}`}
-                          className="font-semibold text-[#024e1b] hover:underline truncate"
+                          className="font-semibold text-[#054E1E] hover:underline truncate"
                         >
                           {item.title}
                         </Link>
@@ -373,7 +389,7 @@ export const AnalyticsTab = ({ showToast }) => {
       <Panel
         icon={Users}
         title={`Registered Users & Customers (${filteredUsers.length})`}
-        subtitle="Inspect registered buyers, agents (blockers), administrators, and paying customers"
+        subtitle="Inspect registered buyers, verified brokers, administrators, and paying customers"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
@@ -390,7 +406,7 @@ export const AnalyticsTab = ({ showToast }) => {
               {[
                 ['ALL', 'All'],
                 ['USER', 'Buyers'],
-                ['BLOCKER', 'Blockers'],
+                ['BLOCKER', 'Brokers'],
                 ['PAYING', 'Paying'],
                 ['ADMIN', 'Admins'],
               ].map(([key, label]) => (
@@ -400,7 +416,7 @@ export const AnalyticsTab = ({ showToast }) => {
                   onClick={() => setUserFilter(key)}
                   className={`px-2.5 py-1 rounded-[7px] font-bold cursor-pointer ${
                     userFilter === key
-                      ? 'bg-[#024e1b] text-white'
+                      ? 'bg-[#054E1E] text-white'
                       : 'text-brand-ink-soft hover:text-brand-ink'
                   }`}
                 >
@@ -415,9 +431,9 @@ export const AnalyticsTab = ({ showToast }) => {
           <table className="w-full text-xs text-left border-collapse">
             <thead>
               <tr className="border-b border-brand-line text-brand-ink-soft uppercase tracking-wider text-[10.5px]">
-                <th className="py-2.5 pr-3">Name & Username</th>
+                <th className="py-2.5 pr-3">Name &amp; Username</th>
                 <th className="py-2.5 px-3">Role</th>
-                <th className="py-2.5 px-3">Phone & Email</th>
+                <th className="py-2.5 px-3">Phone &amp; Email</th>
                 <th className="py-2.5 px-3">Activity</th>
                 <th className="py-2.5 px-3">Payments</th>
                 <th className="py-2.5 pl-3">Last Login / Joined</th>
@@ -447,13 +463,13 @@ export const AnalyticsTab = ({ showToast }) => {
                       <span
                         className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
                           u.role === 'ADMIN'
-                            ? 'bg-[#ce993e] text-[#022d10]'
+                            ? 'bg-[#CF9A3F] text-[#033715]'
                             : u.role === 'BLOCKER'
-                            ? 'bg-[#E7F2EA] text-[#024e1b]'
+                            ? 'bg-[#E7F2EA] text-[#054E1E]'
                             : 'bg-gray-100 text-gray-700'
                         }`}
                       >
-                        {u.role}
+                        {u.role === 'BLOCKER' ? 'BROKER' : u.role}
                       </span>
                     </td>
                     <td className="py-2.5 px-3">
@@ -467,7 +483,7 @@ export const AnalyticsTab = ({ showToast }) => {
                     </td>
                     <td className="py-2.5 px-3">
                       {Number(u.paid_payments_count || 0) > 0 ? (
-                        <span className="font-bold text-[#024e1b]">
+                        <span className="font-bold text-[#054E1E]">
                           {u.paid_payments_count} paid (
                           {Number(u.total_spent_rwf || 0).toLocaleString('en-US')} RWF)
                         </span>
@@ -519,8 +535,8 @@ export const AnalyticsTab = ({ showToast }) => {
                       </td>
                       <td className="py-2 px-3">
                         {fullName ? (
-                          <span className="font-semibold text-[#024e1b]">
-                            {fullName} ({ev.user_role || 'USER'})
+                          <span className="font-semibold text-[#054E1E]">
+                            {fullName} ({ev.user_role === 'BLOCKER' ? 'BROKER' : ev.user_role || 'USER'})
                           </span>
                         ) : (
                           <span className="text-brand-ink-soft font-mono">

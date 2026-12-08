@@ -1,12 +1,30 @@
 import { z } from "zod";
+import {
+    isValidInternationalPhone,
+    isValidStrictEmail,
+} from "../utils/validators";
 
 export const registerSchema = z.object({
-    phone: z.string().min(8).max(30),
-    email: z.string().email().optional().or(z.literal("")),
-    username: z.string().min(3).max(50).optional(),
-    password: z.string().min(8),
-    firstName: z.string().min(1).max(100),
-    lastName: z.string().min(1).max(100),
+    phone: z
+        .string()
+        .trim()
+        .min(8, "Please enter a valid phone number with country code (e.g. +250788123456 or +14155550199)")
+        .max(30)
+        .refine(isValidInternationalPhone, {
+            message: "Please enter a valid phone number with country code (e.g. +250 788 123 456 or +1 415 555 0199)",
+        }),
+    email: z
+        .string()
+        .trim()
+        .optional()
+        .or(z.literal(""))
+        .refine((v) => !v || isValidStrictEmail(v), {
+            message: "Please enter a valid email address (e.g. name@example.com)",
+        }),
+    username: z.string().trim().min(3).max(50).optional(),
+    password: z.string().min(8, "Password must be at least 8 characters long"),
+    firstName: z.string().trim().min(1, "First name is required").max(100),
+    lastName: z.string().trim().min(1, "Last name is required").max(100),
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;

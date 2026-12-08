@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidInternationalPhone } from "../utils/validators";
 
 const optionalNonNegativeInt = z.preprocess(
     (v) => (v === "" || v === undefined || v === null ? null : Number(v)),
@@ -10,6 +11,16 @@ const optionalCoordinate = (minVal: number, maxVal: number) =>
         (v) => (v === "" || v === undefined || v === null ? null : Number(v)),
         z.number().min(minVal).max(maxVal).nullable().optional()
     );
+
+const optionalOwnerPhone = z
+    .string()
+    .trim()
+    .max(30)
+    .optional()
+    .nullable()
+    .refine((v) => !v || isValidInternationalPhone(v), {
+        message: "Owner phone must be a valid phone number with country code (e.g. +250 788 123 456)",
+    });
 
 export const createListingSchema = z
     .object({
@@ -32,7 +43,7 @@ export const createListingSchema = z
         sizeUnit: z.string().min(1).max(40).default("sqm"),
         upiNumber: z.string().max(100).optional().nullable(),
         ownerName: z.string().max(255).optional().nullable(),
-        ownerPhone: z.string().max(40).optional().nullable(),
+        ownerPhone: optionalOwnerPhone,
         ownershipDocumentPath: z.string().optional().nullable(),
         bedrooms: optionalNonNegativeInt,
         bathrooms: optionalNonNegativeInt,
@@ -81,7 +92,7 @@ export const updateListingSchema = z.object({
     sizeUnit: z.string().min(1).max(40).optional(),
     upiNumber: z.string().max(100).optional().nullable(),
     ownerName: z.string().max(255).optional().nullable(),
-    ownerPhone: z.string().max(40).optional().nullable(),
+    ownerPhone: optionalOwnerPhone,
     ownershipDocumentPath: z.string().optional().nullable(),
     bedrooms: optionalNonNegativeInt,
     bathrooms: optionalNonNegativeInt,

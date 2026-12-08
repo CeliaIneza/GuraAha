@@ -80,6 +80,7 @@ app.get('/docs.json', (_req, res) => res.json(openApiDocument));
 app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
 
 app.use('/api/v1/blockers', blockerRoutes);
+app.use('/api/v1/brokers', blockerRoutes);
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/location', locationRoutes);

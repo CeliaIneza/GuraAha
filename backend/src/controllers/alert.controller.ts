@@ -9,10 +9,12 @@ export class AlertController {
       const userId = req.user ? req.user.id : undefined;
       const subscription = await this.alertService.subscribe({
         userId,
+        name: req.body.name,
         phone: req.body.phone,
         email: req.body.email,
         topics: req.body.topics,
         districts: req.body.districts,
+        channel: req.body.channel,
         channels: req.body.channels,
       });
 

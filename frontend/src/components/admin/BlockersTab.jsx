@@ -13,10 +13,19 @@ import {
   FileText,
   Trash2,
   Ban,
+  AlertCircle,
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { RowActions } from './RowActions';
 import { RWANDA_30_DISTRICTS } from './PartnersTab';
+import { PasswordInput } from '../PasswordInput';
+import {
+  isValidInternationalPhone,
+  isValidRwandaNationalId,
+  isValidStrictEmail,
+  normalizeInternationalPhone,
+  normalizeRwandaNationalId,
+} from '../../utils/validators';
 import {
   Panel,
   RefreshButton,
@@ -46,6 +55,7 @@ export const BlockersTab = ({
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [selectedBlocker, setSelectedBlocker] = useState(null);
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [createError, setCreateError] = useState('');
   const [newBlockerForm, setNewBlockerForm] = useState({
     fullName: '',
     phone: '',
@@ -64,6 +74,7 @@ export const BlockersTab = ({
 
   const handleOpenAdd = () => {
     const num = Math.floor(1000 + Math.random() * 9000);
+    setCreateError('');
     setNewBlockerForm({
       fullName: '',
       phone: '',
@@ -79,8 +90,49 @@ export const BlockersTab = ({
 
   const handleCreateSubmit = async (e) => {
     e.preventDefault();
+    setCreateError('');
     if (!onCreateBlocker) return;
-    await onCreateBlocker(newBlockerForm);
+
+    const fullName = newBlockerForm.fullName.trim();
+    const rawPhone = newBlockerForm.phone.trim();
+    const rawEmail = newBlockerForm.email.trim().toLowerCase();
+    const nationalId = normalizeRwandaNationalId(newBlockerForm.nationalId);
+    const username = newBlockerForm.username.trim().toLowerCase();
+    const password = newBlockerForm.password;
+
+    if (!fullName || fullName.length < 2) {
+      setCreateError('Please enter full name.');
+      return;
+    }
+    if (!isValidInternationalPhone(rawPhone)) {
+      setCreateError('Enter a valid Rwanda or international phone (e.g. +250 788 123 456 or +1 415 555 0199).');
+      return;
+    }
+    if (rawEmail && !isValidStrictEmail(rawEmail)) {
+      setCreateError('Enter a valid email address with a domain (e.g. broker@example.com).');
+      return;
+    }
+    if (!isValidRwandaNationalId(nationalId)) {
+      setCreateError('Rwanda National ID must be exactly 16 digits starting with 1, 2, or 3.');
+      return;
+    }
+    if (!username || username.length < 3) {
+      setCreateError('Username must be at least 3 characters.');
+      return;
+    }
+    if (!password || password.length < 8) {
+      setCreateError('Password must be at least 8 characters.');
+      return;
+    }
+
+    await onCreateBlocker({
+      ...newBlockerForm,
+      fullName,
+      phone: normalizeInternationalPhone(rawPhone),
+      email: rawEmail,
+      nationalId,
+      username,
+    });
     setAddModalOpen(false);
   };
 
@@ -102,16 +154,16 @@ export const BlockersTab = ({
     <>
       <Panel
         icon={Users}
-        title={`All Blockers (${blockers.length})`}
+        title={`All Brokers (${blockers.length})`}
         actions={
           <div className="flex items-center gap-2">
             {onCreateBlocker && (
               <button
                 type="button"
                 onClick={handleOpenAdd}
-                className="h-9 px-3.5 rounded-[9px] bg-brand-green hover:bg-brand-green-dark text-white text-xs font-bold cursor-pointer"
+                className="h-9 px-3.5 rounded-[9px] bg-[#054E1E] hover:bg-[#033715] text-white text-xs font-bold cursor-pointer"
               >
-                + Add Blocker
+                + Add Broker
               </button>
             )}
             <RefreshButton onClick={onRefresh} loading={loading} />
@@ -124,11 +176,11 @@ export const BlockersTab = ({
           <LoadingState />
         ) : visible.length > 0 ? (
           <div className="overflow-x-auto">
-            {/* Exact columns: Blocker | Code | Phone | National ID | Area | Listings | Plan | Status | Actions */}
+            {/* Exact columns: Broker | Code | Phone | National ID | Area | Listings | Plan | Status | Actions */}
             <table className={`${tableClass} min-w-[960px]`}>
               <thead className={theadClass}>
                 <tr>
-                  <th className="py-3 px-3.5">Blocker</th>
+                  <th className="py-3 px-3.5">Broker</th>
                   <th className="py-3 px-3.5">Code</th>
                   <th className="py-3 px-3.5">Phone</th>
                   <th className="py-3 px-3.5">National ID</th>
@@ -168,7 +220,7 @@ export const BlockersTab = ({
                   if (isApproved || isSuspended) {
                     if (onSuspend) {
                       rowActions.push({
-                        label: isSuspended ? 'Reactivate blocker' : 'Suspend blocker',
+                        label: isSuspended ? 'Reactivate broker' : 'Suspend broker',
                         icon: Ban,
                         onClick: () => onSuspend(app.id),
                       });
@@ -182,7 +234,7 @@ export const BlockersTab = ({
                   }
                   if (isRejected) {
                     rowActions.push({
-                      label: 'Re-approve blocker',
+                      label: 'Re-approve broker',
                       icon: Check,
                       onClick: () => onApprove(app.id),
                     });
@@ -208,17 +260,17 @@ export const BlockersTab = ({
                         <button
                           type="button"
                           onClick={() => setSelectedBlocker(app)}
-                          className="font-semibold text-brand-ink hover:text-brand-green hover:underline text-left cursor-pointer block"
+                          className="font-semibold text-brand-ink hover:text-[#054E1E] hover:underline text-left cursor-pointer block"
                         >
                           {fullName}
                         </button>
                         {app.username && (
-                          <span className="font-mono text-[11px] font-bold text-brand-green-dark">
+                          <span className="font-mono text-[11px] font-bold text-[#054E1E]">
                             @{app.username}
                           </span>
                         )}
                       </td>
-                      <td className="py-3 px-3.5 font-mono text-xs font-bold text-brand-green-dark">
+                      <td className="py-3 px-3.5 font-mono text-xs font-bold text-[#054E1E]">
                         {app.verification_code || ' '}
                       </td>
                       <td className="py-3 px-3.5 font-mono text-xs text-brand-ink">
@@ -270,11 +322,11 @@ export const BlockersTab = ({
             </table>
           </div>
         ) : (
-          <EmptyState>No blockers with status &quot;{statusFilter}&quot; found.</EmptyState>
+          <EmptyState>No brokers with status &quot;{statusFilter}&quot; found.</EmptyState>
         )}
       </Panel>
 
-      {/* Add Blocker Modal */}
+      {/* Add Broker Modal */}
       {addModalOpen && (
         <div
           className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4"
@@ -291,8 +343,14 @@ export const BlockersTab = ({
             >
               <X className="w-5 h-5" />
             </button>
-            <h3 className="text-lg font-bold text-brand-ink mb-4">Add New Blocker Account</h3>
-            <form onSubmit={handleCreateSubmit} className="space-y-3.5">
+            <h3 className="text-lg font-bold text-brand-ink mb-4">Add New Broker Account</h3>
+            <form onSubmit={handleCreateSubmit} noValidate className="space-y-3.5">
+              {createError && (
+                <div className="flex items-start gap-2 p-3 rounded-[9px] bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+                  <span>{createError}</span>
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-brand-ink mb-1">
@@ -302,25 +360,27 @@ export const BlockersTab = ({
                     type="text"
                     required
                     value={newBlockerForm.fullName}
-                    onChange={(e) =>
-                      setNewBlockerForm((p) => ({ ...p, fullName: e.target.value }))
-                    }
+                    onChange={(e) => {
+                      setCreateError('');
+                      setNewBlockerForm((p) => ({ ...p, fullName: e.target.value }));
+                    }}
                     placeholder="Jean-Claude Niyonzima"
                     className="w-full h-10 px-3 rounded-[9px] border border-brand-line text-sm"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-brand-ink mb-1">
-                    Phone (MoMo) *
+                    Phone (MoMo / Intl) *
                   </label>
                   <input
-                    type="text"
+                    type="tel"
                     required
                     value={newBlockerForm.phone}
-                    onChange={(e) =>
-                      setNewBlockerForm((p) => ({ ...p, phone: e.target.value }))
-                    }
-                    placeholder="078..."
+                    onChange={(e) => {
+                      setCreateError('');
+                      setNewBlockerForm((p) => ({ ...p, phone: e.target.value }));
+                    }}
+                    placeholder="+250 788... or +1..."
                     className="w-full h-10 px-3 rounded-[9px] border border-brand-line text-sm"
                   />
                 </div>
@@ -333,10 +393,11 @@ export const BlockersTab = ({
                 <input
                   type="email"
                   value={newBlockerForm.email}
-                  onChange={(e) =>
-                    setNewBlockerForm((p) => ({ ...p, email: e.target.value }))
-                  }
-                  placeholder="blocker@email.com"
+                  onChange={(e) => {
+                    setCreateError('');
+                    setNewBlockerForm((p) => ({ ...p, email: e.target.value }));
+                  }}
+                  placeholder="broker@email.com"
                   className="w-full h-10 px-3 rounded-[9px] border border-brand-line text-sm"
                 />
               </div>
@@ -350,9 +411,10 @@ export const BlockersTab = ({
                     type="text"
                     required
                     value={newBlockerForm.nationalId}
-                    onChange={(e) =>
-                      setNewBlockerForm((p) => ({ ...p, nationalId: e.target.value }))
-                    }
+                    onChange={(e) => {
+                      setCreateError('');
+                      setNewBlockerForm((p) => ({ ...p, nationalId: e.target.value }));
+                    }}
                     placeholder="1 19xx x xxxxxxx x xx"
                     className="w-full h-10 px-3 rounded-[9px] border border-brand-line text-sm font-mono"
                   />
@@ -379,8 +441,8 @@ export const BlockersTab = ({
               </div>
 
               <div className="p-3.5 rounded-[10px] bg-brand-bg-soft border border-brand-line space-y-3">
-                <div className="text-xs font-bold text-brand-green-dark">
-                 Login Credentials
+                <div className="text-xs font-bold text-[#054E1E]">
+                  Login Credentials
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
@@ -391,9 +453,10 @@ export const BlockersTab = ({
                       type="text"
                       required
                       value={newBlockerForm.username}
-                      onChange={(e) =>
-                        setNewBlockerForm((p) => ({ ...p, username: e.target.value }))
-                      }
+                      onChange={(e) => {
+                        setCreateError('');
+                        setNewBlockerForm((p) => ({ ...p, username: e.target.value }));
+                      }}
                       placeholder="e.g. jean.n"
                       autoCapitalize="none"
                       className="w-full h-10 px-3 rounded-[9px] border border-brand-line bg-white text-sm"
@@ -403,20 +466,23 @@ export const BlockersTab = ({
                     <label className="block text-xs font-semibold text-brand-ink mb-1">
                       Temporary Password *
                     </label>
-                    <div className="flex gap-1.5">
-                      <input
-                        type="text"
-                        required
-                        value={newBlockerForm.password}
-                        onChange={(e) =>
-                          setNewBlockerForm((p) => ({ ...p, password: e.target.value }))
-                        }
-                        className="w-full h-10 px-3 rounded-[9px] border border-brand-line bg-white text-sm font-mono"
-                      />
+                    <div className="flex gap-1.5 items-center">
+                      <div className="flex-1">
+                        <PasswordInput
+                          required
+                          minLength={8}
+                          value={newBlockerForm.password}
+                          onChange={(e) => {
+                            setCreateError('');
+                            setNewBlockerForm((p) => ({ ...p, password: e.target.value }));
+                          }}
+                          className="h-10 font-mono"
+                        />
+                      </div>
                       <button
                         type="button"
                         onClick={generateTempPwd}
-                        className="h-10 px-2.5 rounded-[9px] border border-brand-line bg-white text-xs font-semibold cursor-pointer"
+                        className="h-10 px-2.5 rounded-[9px] border border-brand-line bg-white text-xs font-semibold cursor-pointer shrink-0"
                         title="Generate random temporary password"
                       >
                         🎲
@@ -429,9 +495,9 @@ export const BlockersTab = ({
               <div className="pt-2 flex gap-2">
                 <button
                   type="submit"
-                  className="flex-1 h-10 rounded-[9px] bg-brand-green hover:bg-brand-green-dark text-white font-semibold text-sm cursor-pointer"
+                  className="flex-1 h-10 rounded-[9px] bg-[#054E1E] hover:bg-[#033715] text-white font-semibold text-sm cursor-pointer"
                 >
-                  Create Blocker Account
+                  Create Broker Account
                 </button>
                 <button
                   type="button"
@@ -446,7 +512,7 @@ export const BlockersTab = ({
         </div>
       )}
 
-      {/* Blocker Application Details Modal */}
+      {/* Broker Application Details Modal */}
       {selectedBlocker && (
         <div
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
@@ -458,7 +524,7 @@ export const BlockersTab = ({
           >
             <div className="px-6 py-4 border-b border-brand-line flex items-center justify-between bg-brand-bg-soft/50">
               <div>
-                <h3 className="text-lg font-bold text-brand-ink">Blocker Application Details</h3>
+                <h3 className="text-lg font-bold text-brand-ink">Broker Application Details</h3>
                 <p className="text-xs text-brand-ink-soft">
                   Submitted on {formatDate(selectedBlocker.created_at)}
                 </p>
@@ -485,7 +551,7 @@ export const BlockersTab = ({
                     'Unnamed'}
                 </div>
                 {selectedBlocker.username && (
-                  <div className="text-xs font-mono font-bold text-brand-green-dark">
+                  <div className="text-xs font-mono font-bold text-[#054E1E]">
                     Username: @{selectedBlocker.username}
                   </div>
                 )}
@@ -493,7 +559,7 @@ export const BlockersTab = ({
                   {selectedBlocker.phone && (
                     <a
                       href={`tel:${selectedBlocker.phone}`}
-                      className="inline-flex items-center gap-1.5 font-semibold text-brand-green-dark hover:underline"
+                      className="inline-flex items-center gap-1.5 font-semibold text-[#054E1E] hover:underline"
                     >
                       <Phone className="w-3.5 h-3.5" />
                       {selectedBlocker.phone}
@@ -504,7 +570,7 @@ export const BlockersTab = ({
                       href={`mailto:${selectedBlocker.email || selectedBlocker.contact_email}`}
                       className="inline-flex items-center gap-1.5 font-semibold text-brand-ink hover:underline"
                     >
-                      <Mail className="w-3.5 h-3.5 text-brand-green" />
+                      <Mail className="w-3.5 h-3.5 text-[#054E1E]" />
                       {selectedBlocker.email || selectedBlocker.contact_email}
                     </a>
                   )}
@@ -514,7 +580,7 @@ export const BlockersTab = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="p-3.5 rounded-xl border border-brand-line bg-white">
                   <div className="text-xs text-brand-ink-soft flex items-center gap-1.5 mb-1">
-                    <CreditCard className="w-3.5 h-3.5 text-brand-green" />
+                    <CreditCard className="w-3.5 h-3.5 text-[#054E1E]" />
                     <span>National ID (16 Digits)</span>
                   </div>
                   <div className="font-mono text-sm font-bold text-brand-ink break-all">
@@ -524,7 +590,7 @@ export const BlockersTab = ({
 
                 <div className="p-3.5 rounded-xl border border-brand-line bg-white">
                   <div className="text-xs text-brand-ink-soft flex items-center gap-1.5 mb-1">
-                    <MapPin className="w-3.5 h-3.5 text-brand-green" />
+                    <MapPin className="w-3.5 h-3.5 text-[#054E1E]" />
                     <span>Operating Area</span>
                   </div>
                   <div className="text-sm font-bold text-brand-ink">
@@ -537,9 +603,9 @@ export const BlockersTab = ({
               </div>
 
               {selectedBlocker.verification_code && (
-                <div className="p-3.5 rounded-xl border border-brand-green/30 bg-brand-pale/40 flex items-center justify-between">
-                  <span className="text-xs font-semibold text-brand-ink">Issued Blocker Code</span>
-                  <span className="font-mono text-base font-extrabold text-brand-green-dark tracking-wider">
+                <div className="p-3.5 rounded-xl border border-[#054E1E]/30 bg-brand-pale/40 flex items-center justify-between">
+                  <span className="text-xs font-semibold text-brand-ink">Issued Broker Code</span>
+                  <span className="font-mono text-base font-extrabold text-[#054E1E] tracking-wider">
                     {selectedBlocker.verification_code}
                   </span>
                 </div>
@@ -548,10 +614,10 @@ export const BlockersTab = ({
               {selectedBlocker.agreement_document_path && (
                 <div className="p-3.5 rounded-xl border border-brand-line bg-white flex items-center justify-between">
                   <span className="text-xs font-semibold text-brand-ink flex items-center gap-1.5">
-                    <FileText className="w-4 h-4 text-brand-green" />
+                    <FileText className="w-4 h-4 text-[#054E1E]" />
                     Signed Agreement Document
                   </span>
-                  <span className="text-xs font-mono text-brand-green-dark">
+                  <span className="text-xs font-mono text-[#054E1E]">
                     {selectedBlocker.agreement_document_path}
                   </span>
                 </div>
@@ -626,10 +692,10 @@ export const BlockersTab = ({
                         setSelectedBlocker(null);
                         onApprove(id);
                       }}
-                      className="rounded-[9px]"
+                      className="rounded-[9px] bg-[#054E1E] hover:bg-[#033715]"
                     >
                       <Check className="w-4 h-4" />
-                      Approve Blocker
+                      Approve Broker
                     </Button>
                   </>
                 )}
@@ -659,10 +725,10 @@ export const BlockersTab = ({
                       setSelectedBlocker(null);
                       onApprove(id);
                     }}
-                    className="rounded-[9px]"
+                    className="rounded-[9px] bg-[#054E1E] hover:bg-[#033715]"
                   >
                     <Check className="w-4 h-4" />
-                    Re-Approve Blocker
+                    Re-Approve Broker
                   </Button>
                 )}
               </div>

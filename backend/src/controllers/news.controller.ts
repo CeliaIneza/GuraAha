@@ -177,8 +177,9 @@ export class NewsController {
         saved = rows[0];
       }
 
+      let dispatchResult = null;
       if (pushNow && saved?.is_published) {
-        await this.pushNotificationForArticle(saved);
+        dispatchResult = await this.notificationService.dispatchArticleNotification(saved);
       }
 
       await db
@@ -188,7 +189,11 @@ export class NewsController {
         ])
         .catch(() => {});
 
-      return res.status(id ? 200 : 201).json({ message: "Article saved", data: saved });
+      return res.status(id ? 200 : 201).json({
+        message: "Article saved",
+        data: saved,
+        dispatch: dispatchResult,
+      });
     } catch (error) {
       return res.status(400).json({
         message: error instanceof Error ? error.message : "Failed to save article",
@@ -239,17 +244,21 @@ export class NewsController {
       const article = rows[0];
       if (!article) return res.status(404).json({ message: "Article not found" });
 
-      await this.pushNotificationForArticle(article);
+      const dispatch = await this.notificationService.dispatchArticleNotification(article);
 
       const title = article.title_en || article.title_rw || article.title_fr || "Article";
       await db
         .query(`INSERT INTO audit_logs (actor_id, action) VALUES ($1, $2)`, [
           req.user?.id ?? null,
-          `"${title}" pushed to subscribers`,
+          `"${title}" pushed to subscribers (emails: ${dispatch.emailsSent})`,
         ])
         .catch(() => {});
 
-      return res.status(200).json({ message: "Article notification pushed", data: article });
+      return res.status(200).json({
+        message: "Article notification pushed",
+        data: article,
+        dispatch,
+      });
     } catch (error) {
       return res.status(400).json({
         message: error instanceof Error ? error.message : "Failed to push article notification",
@@ -282,15 +291,4 @@ export class NewsController {
       });
     }
   };
-
-  private async pushNotificationForArticle(article: any) {
-    const title = article.title_en || article.title_rw || article.title_fr || "Market Update";
-    const icon = String(article.topic || "").toLowerCase().includes("vip") ? "⭐" : "📰";
-    await db
-      .query(
-        `INSERT INTO notifications (user_id, icon, title, summary, action_type, action_id) VALUES (NULL, $1, $2, $3, 'NEWS', $4)`,
-        [icon, title, article.summary, article.id]
-      )
-      .catch(() => {});
-  }
 }

@@ -1,15 +1,13 @@
+import { normalizeInternationalPhone } from './validators';
+
 /**
- * Normalizes a Rwandan phone number to E.164 format (+250XXXXXXXXX).
- * Accepts: 0788123456, 788123456, 250788123456, +250788123456
+ * Normalizes a Rwandan or international phone number to E.164 format (+<countrycode>...).
+ * Preserves explicit +countrycode (e.g. +14155550199, +447911123456, +250788123456)
+ * and converts Rwandan local 07XXXXXXXX to +2507XXXXXXXX.
  */
 export function normalizePhone(raw) {
   if (!raw) return raw;
-  const digits = raw.replace(/\D/g, '');
-  if (digits.startsWith('250')) return `+${digits}`;
-  if (digits.startsWith('0')) return `+250${digits.slice(1)}`;
-  if (digits.length === 9) return `+250${digits}`;
-  if (digits.length >= 12) return `+${digits}`;
-  return raw;
+  return normalizeInternationalPhone(raw) || raw;
 }
 
 export function formatPhoneDisplay(phone) {
