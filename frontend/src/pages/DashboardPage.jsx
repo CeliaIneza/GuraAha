@@ -11,9 +11,16 @@ import {
   SidebarTrigger,
 } from '../components/ui/sidebar';
 import { DashboardSidebar } from '../components/DashboardSidebar';
+import { PasswordInput } from '../components/PasswordInput';
 import { MyPropertiesTab } from '../components/dashboard/MyPropertiesTab';
 import { AddPropertyTab } from '../components/dashboard/AddPropertyTab';
+import { EditPropertyModal } from '../components/dashboard/EditPropertyModal';
 import { SubscriptionTab } from '../components/dashboard/SubscriptionTab';
+import {
+  isValidInternationalPhone,
+  isValidStrictEmail,
+  normalizeInternationalPhone,
+} from '../utils/validators';
 import {
   LayoutDashboard,
   PlusCircle,
@@ -33,6 +40,7 @@ export const DashboardPage = () => {
   const [myListings, setMyListings] = useState([]);
   const [application, setApplication] = useState(null);
   const [subscription, setSubscription] = useState(null);
+  const [editingListing, setEditingListing] = useState(null);
   const [error, setError] = useState('');
   const [submittedMsg, setSubmittedMsg] = useState('');
 
@@ -75,15 +83,28 @@ export const DashboardPage = () => {
     }
   };
 
-  // Application + listings
+  // Load application, listings, and subscription concurrently so dashboard renders quickly on mobile
   useEffect(() => {
+    if (!user) return;
     let cancelled = false;
-    const load = async () => {
+
+    const loadAll = async () => {
       try {
-        const appRes = await blockersApi.me().catch(() => ({ data: null }));
+        const requests = [
+          blockersApi.me().catch(() => ({ data: null })),
+          subscriptionsApi.getStatus().catch(() => ({ data: null })),
+        ];
+        if (user.role === 'BLOCKER') {
+          requests.push(listingsApi.getMine().catch(() => ({ data: [] })));
+        }
+
+        const [appRes, subRes, mineRes] = await Promise.all(requests);
         if (cancelled) return;
-        setApplication(appRes.data);
-        if (appRes.data?.area_text || appRes.data?.sector_name) {
+
+        setApplication(appRes?.data || null);
+        setSubscription(subRes?.data || null);
+
+        if (appRes?.data?.area_text || appRes?.data?.sector_name) {
           setProfileForm((prev) => ({
             ...prev,
             areaText:
@@ -91,32 +112,28 @@ export const DashboardPage = () => {
               [appRes.data.sector_name, appRes.data.district_name].filter(Boolean).join(', '),
           }));
         }
-        if (user?.role === 'USER' && appRes.data?.status === 'APPROVED') {
+
+        if (user.role === 'USER' && appRes?.data?.status === 'APPROVED') {
           await syncRole();
           return;
         }
-        if (user?.role === 'BLOCKER' || appRes.data?.status === 'APPROVED') {
-          const { data } = await listingsApi.getMine();
+
+        if (mineRes?.data) {
+          setMyListings(mineRes.data || []);
+        } else if (appRes?.data?.status === 'APPROVED') {
+          const { data } = await listingsApi.getMine().catch(() => ({ data: [] }));
           if (!cancelled) setMyListings(data || []);
         }
       } catch (err) {
         if (!cancelled) setError(err.message);
       }
     };
-    load();
+
+    loadAll();
     return () => {
       cancelled = true;
     };
-  }, [user?.role, syncRole]);
-
-  // Subscription status
-  useEffect(() => {
-    if (!user) return;
-    subscriptionsApi
-      .getStatus()
-      .then(({ data }) => setSubscription(data || null))
-      .catch(() => setSubscription(null));
-  }, [user, subscriptionTimestamp]);
+  }, [user?.id, user?.role, subscriptionTimestamp, syncRole]);
 
   const handleTabChange = (tab) => {
     setActiveTab(tab);
@@ -159,6 +176,24 @@ export const DashboardPage = () => {
     e.preventDefault();
     setError('');
     setSubmittedMsg('');
+
+    const rawPhone = profileForm.phone.trim();
+    const rawEmail = profileForm.email.trim().toLowerCase();
+    if (!profileForm.fullName.trim() || profileForm.fullName.trim().length < 2) {
+      setError('Please enter your full name.');
+      return;
+    }
+    if (rawPhone && !isValidInternationalPhone(rawPhone)) {
+      setError(
+        'Enter a valid Rwanda or international phone number (e.g. +250 788 123 456 or +1 415 555 0199).'
+      );
+      return;
+    }
+    if (rawEmail && !isValidStrictEmail(rawEmail)) {
+      setError('Enter a valid email address with a domain (e.g. name@example.com).');
+      return;
+    }
+
     setSavingProfile(true);
     try {
       const parts = profileForm.fullName.trim().split(/\s+/);
@@ -168,8 +203,8 @@ export const DashboardPage = () => {
         firstName,
         lastName,
         username: profileForm.username.trim().toLowerCase(),
-        phone: profileForm.phone.trim(),
-        email: profileForm.email.trim(),
+        phone: rawPhone ? normalizeInternationalPhone(rawPhone) : '',
+        email: rawEmail,
         areaText: profileForm.areaText.trim(),
       });
       await syncRole();
@@ -189,8 +224,8 @@ export const DashboardPage = () => {
       setError('Please enter your current password.');
       return;
     }
-    if (!pwdForm.newPassword || pwdForm.newPassword.length < 4) {
-      setError('New password must be at least 4 characters.');
+    if (!pwdForm.newPassword || pwdForm.newPassword.length < 8) {
+      setError('New password must be at least 8 characters.');
       return;
     }
     if (pwdForm.newPassword !== pwdForm.confirmPassword) {
@@ -251,7 +286,7 @@ export const DashboardPage = () => {
           <div className="lg:hidden p-3 bg-white border-b border-brand-line flex items-center gap-2">
             <SidebarTrigger className="h-9 w-9 rounded-[9px] border border-brand-line hover:bg-brand-bg-soft" />
             <span className="text-sm font-bold text-brand-ink">
-              {isBlocker ? 'Blocker Dashboard' : 'My Account & Profile'}
+              {isBlocker ? 'Broker Dashboard' : 'My Account & Profile'}
             </span>
           </div>
 
@@ -267,7 +302,7 @@ export const DashboardPage = () => {
                 <button
                   type="button"
                   onClick={() => handleTabChange('profile')}
-                  className="px-3.5 py-1.5 rounded-[8px] bg-brand-green text-white text-xs font-bold cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-[8px] bg-[#054E1E] text-white text-xs font-bold cursor-pointer"
                 >
                   Change password
                 </button>
@@ -292,6 +327,7 @@ export const DashboardPage = () => {
                 listings={myListings}
                 subscription={subscription}
                 onNavigate={handleTabChange}
+                onEdit={(item) => setEditingListing(item)}
                 onToggleDisabled={handleToggleListingDisabled}
                 onDelete={handleDeleteListing}
               />
@@ -311,10 +347,10 @@ export const DashboardPage = () => {
                     </div>
                     <div>
                       <h3 className="text-lg sm:text-xl font-bold text-brand-ink">
-                        Blocker Pro Subscription Required
+                        Broker Pro Subscription Required
                       </h3>
                       <p className="text-xs sm:text-sm text-brand-ink-soft mt-1 leading-relaxed">
-                        You must first subscribe to a <strong>Blocker Pro</strong> plan (Weekly or Monthly) before you can add and publish property listings on Guraaha.
+                        You must first subscribe to a <strong>Broker Pro</strong> plan (Weekly or Monthly) before you can add and publish property listings on Guraaha.
                       </p>
                     </div>
                   </div>
@@ -336,8 +372,8 @@ export const DashboardPage = () => {
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                   {/* Profile Details Form */}
-                  <form onSubmit={handleSaveProfile} className="space-y-4">
-                    <div className="text-xs font-extrabold uppercase tracking-wider text-brand-green-dark">
+                  <form onSubmit={handleSaveProfile} noValidate className="space-y-4">
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-[#054E1E]">
                       Profile details
                     </div>
                     <div>
@@ -373,11 +409,12 @@ export const DashboardPage = () => {
                           {t('blocker_phone')}
                         </label>
                         <input
-                          type="text"
+                          type="tel"
                           value={profileForm.phone}
                           onChange={(e) =>
                             setProfileForm((p) => ({ ...p, phone: e.target.value }))
                           }
+                          placeholder="+250 788... or +1..."
                           className="w-full h-11 px-3.5 rounded-[9px] border border-brand-line bg-white text-sm"
                         />
                       </div>
@@ -413,29 +450,28 @@ export const DashboardPage = () => {
                     <button
                       type="submit"
                       disabled={savingProfile}
-                      className="px-5 py-2.5 rounded-[9px] bg-brand-green hover:bg-brand-green-dark text-white font-semibold text-sm cursor-pointer transition-colors"
+                      className="px-5 py-2.5 rounded-[9px] bg-[#054E1E] hover:bg-[#033715] text-white font-semibold text-sm cursor-pointer transition-colors"
                     >
                       {savingProfile ? 'Saving…' : t('dash_save_profile')}
                     </button>
                   </form>
 
                   {/* Change Password Form */}
-                  <form onSubmit={handleChangePassword} className="space-y-4">
-                    <div className="text-xs font-extrabold uppercase tracking-wider text-brand-green-dark">
+                  <form onSubmit={handleChangePassword} noValidate className="space-y-4">
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-[#054E1E]">
                       🔑 {t('dash_change_pwd')}
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-brand-ink mb-1">
                         {t('dash_cur_pwd')}
                       </label>
-                      <input
-                        type="password"
+                      <PasswordInput
                         value={pwdForm.currentPassword}
                         onChange={(e) =>
                           setPwdForm((p) => ({ ...p, currentPassword: e.target.value }))
                         }
                         placeholder="••••••••"
-                        className="w-full h-11 px-3.5 rounded-[9px] border border-brand-line bg-white text-sm"
+                        autoComplete="current-password"
                       />
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -443,35 +479,35 @@ export const DashboardPage = () => {
                         <label className="block text-xs font-semibold text-brand-ink mb-1">
                           {t('dash_new_pwd')}
                         </label>
-                        <input
-                          type="password"
+                        <PasswordInput
                           value={pwdForm.newPassword}
                           onChange={(e) =>
                             setPwdForm((p) => ({ ...p, newPassword: e.target.value }))
                           }
-                          placeholder="At least 4 characters"
-                          className="w-full h-11 px-3.5 rounded-[9px] border border-brand-line bg-white text-sm"
+                          placeholder="At least 8 characters"
+                          minLength={8}
+                          autoComplete="new-password"
                         />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-brand-ink mb-1">
                           {t('dash_rep_pwd')}
                         </label>
-                        <input
-                          type="password"
+                        <PasswordInput
                           value={pwdForm.confirmPassword}
                           onChange={(e) =>
                             setPwdForm((p) => ({ ...p, confirmPassword: e.target.value }))
                           }
                           placeholder="Confirm new password"
-                          className="w-full h-11 px-3.5 rounded-[9px] border border-brand-line bg-white text-sm"
+                          minLength={8}
+                          autoComplete="new-password"
                         />
                       </div>
                     </div>
                     <button
                       type="submit"
                       disabled={savingPwd}
-                      className="px-5 py-2.5 rounded-[9px] bg-brand-green hover:bg-brand-green-dark text-white font-semibold text-sm cursor-pointer transition-colors"
+                      className="px-5 py-2.5 rounded-[9px] bg-[#054E1E] hover:bg-[#033715] text-white font-semibold text-sm cursor-pointer transition-colors"
                     >
                       {savingPwd ? 'Updating…' : t('dash_update_pwd')}
                     </button>
@@ -482,6 +518,17 @@ export const DashboardPage = () => {
           </div>
         </SidebarInset>
       </div>
+
+      {editingListing && (
+        <EditPropertyModal
+          listing={editingListing}
+          onClose={() => setEditingListing(null)}
+          onSaved={async () => {
+            await loadMyListings();
+            setSubmittedMsg('✅ Property listing updated cleanly.');
+          }}
+        />
+      )}
     </SidebarProvider>
   );
 };

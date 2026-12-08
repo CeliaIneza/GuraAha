@@ -7,7 +7,7 @@ import { subscriptionsApi } from '../api/subscriptions';
 import { Smartphone, X, Check, Copy, Loader2, Phone, RefreshCw, LogIn, UserPlus } from 'lucide-react';
 
 export const MoMoModal = () => {
-  const { momoModal, closeMoMo, notifyUnlock, notifySubscription } = useApp();
+  const { momoModal, closeMoMo, notifyUnlock, notifySubscription, lang } = useApp();
   const { user } = useAuth();
   const location = useLocation();
   const [stage, setStage] = useState('idle'); // idle | pending | revealed | error
@@ -62,7 +62,7 @@ export const MoMoModal = () => {
       return;
     }
     if (isSubscription && subscriptionPlan?.startsWith('BLOCKER_PRO') && user?.role !== 'BLOCKER') {
-      setError('Only verified Blockers can pay for a Blocker Pro subscription.');
+      setError('Only verified Brokers can pay for a Broker Pro subscription.');
       return;
     }
     if (!momoPhone.trim()) {
@@ -184,15 +184,23 @@ export const MoMoModal = () => {
     setStage('idle');
   };
 
+  const brokerTerm = lang === 'rw' ? 'Komisiyoneri' : lang === 'fr' ? 'Courtier' : 'Broker';
   const headerTitle = isSubscription
     ? stage === 'revealed'
       ? 'Subscription Activated!'
       : momoModal.title || 'Subscribe'
     : stage === 'idle'
-      ? `Unlock ${unlockType === 'BLOCKER' ? 'Agent' : 'Owner'} Contact`
+      ? `Unlock ${unlockType === 'BLOCKER' ? brokerTerm : 'Owner'} Contact`
       : stage === 'pending'
         ? 'Complete Payment'
         : 'Contact Revealed!';
+
+  const authIntentState = {
+    from: returnPath,
+    intent: subscriptionPlan?.startsWith('VIP_ROOM') ? 'vip' : 'unlock',
+    hideBrokerLink: true,
+    autoOpenMoMo: momoModal,
+  };
 
   return (
     <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
@@ -201,7 +209,7 @@ export const MoMoModal = () => {
         <div
           className={`px-6 pt-6 pb-4 ${
             stage === 'revealed'
-              ? 'bg-gradient-to-br from-[#024e1b] to-[#013b14] text-white'
+              ? 'bg-gradient-to-br from-[#054e1e] to-[#033715] text-white'
               : ''
           }`}
         >
@@ -251,7 +259,7 @@ export const MoMoModal = () => {
                 To continue, please{' '}
                 <Link
                   to="/login"
-                  state={{ from: returnPath, autoOpenMoMo: momoModal }}
+                  state={authIntentState}
                   onClick={handleClose}
                   className="text-brand-green font-bold underline hover:text-brand-green-dark"
                 >
@@ -260,7 +268,7 @@ export const MoMoModal = () => {
                 or{' '}
                 <Link
                   to="/register"
-                  state={{ from: returnPath, autoOpenMoMo: momoModal }}
+                  state={authIntentState}
                   onClick={handleClose}
                   className="text-brand-green font-bold underline hover:text-brand-green-dark"
                 >
@@ -271,7 +279,7 @@ export const MoMoModal = () => {
               <div className="grid grid-cols-2 gap-2.5 pt-1">
                 <Link
                   to="/login"
-                  state={{ from: returnPath, autoOpenMoMo: momoModal }}
+                  state={authIntentState}
                   onClick={handleClose}
                   className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border-2 border-brand-green text-brand-green font-bold text-xs sm:text-sm hover:bg-brand-green/5 transition-colors"
                 >
@@ -280,7 +288,7 @@ export const MoMoModal = () => {
                 </Link>
                 <Link
                   to="/register"
-                  state={{ from: returnPath, autoOpenMoMo: momoModal }}
+                  state={authIntentState}
                   onClick={handleClose}
                   className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-brand-green hover:bg-brand-green-dark text-white font-bold text-xs sm:text-sm transition-colors"
                 >
@@ -385,7 +393,7 @@ export const MoMoModal = () => {
           {/* ── STAGE: revealed ── */}
           {stage === 'revealed' && contact && (
             <div className="mt-4 space-y-4">
-              <div className="bg-[#E7F2EA] border border-[#024e1b]/30 rounded-xl p-5 text-center">
+              <div className="bg-[#E7F2EA] border border-[#054E1E]/30 rounded-xl p-5 text-center">
                 <p className="text-xs font-semibold text-brand-green-dark mb-2 uppercase tracking-wide">
                   {isSubscription
                     ? 'Subscription Status'

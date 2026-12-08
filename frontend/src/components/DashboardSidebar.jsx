@@ -44,7 +44,7 @@ export const DashboardSidebar = ({
     role === 'ADMIN'
       ? [
           { id: 'overview', label: 'Admin Overview', icon: LayoutDashboard },
-          { id: 'blockers', label: 'Pending Blockers', icon: UserCheck },
+          { id: 'blockers', label: 'Pending Brokers', icon: UserCheck },
           { id: 'listings', label: 'Listing Approvals', icon: Building },
           { id: 'settings', label: 'Platform Settings', icon: Settings },
         ]
@@ -70,17 +70,17 @@ export const DashboardSidebar = ({
   const displayName =
     user?.name ||
     `${user?.firstName || user?.first_name || ''} ${user?.lastName || user?.last_name || ''}`.trim() ||
-    (role === 'ADMIN' ? 'Super Admin' : 'Verified Agent');
+    (role === 'ADMIN' ? 'Super Admin' : 'Verified Broker');
 
   const displaySubtitle =
     role === 'ADMIN'
       ? 'Administrator'
       : role === 'BLOCKER'
-      ? `Blocker · ${verificationCode || 'VERIFIED'}`
+      ? `Broker · ${verificationCode || 'VERIFIED'}`
       : 'Member Account';
 
   return (
-    <Sidebar className="border-r border-[#0b471f] bg-[#022d10] text-[#D7E7DC]">
+    <Sidebar className="border-r border-[#0b471f] bg-[#033715] text-[#D7E7DC]">
       {/* Sidebar Header with explicit close button on phone/tablet */}
       <SidebarHeader className="p-4 py-5 border-b border-[#0b471f] relative flex flex-col items-center justify-center text-center">
         {isMobile && (
@@ -96,7 +96,7 @@ export const DashboardSidebar = ({
         <b className="text-white text-base sm:text-lg font-bold tracking-tight block text-center leading-snug pr-6 lg:pr-0">
           {displayName}
         </b>
-        <span className="text-xs font-bold text-[#ce993e] mt-1 block text-center uppercase tracking-wider">
+        <span className="text-xs font-bold text-[#cf9a3f] mt-1 block text-center uppercase tracking-wider">
           {displaySubtitle}
         </span>
       </SidebarHeader>
@@ -114,14 +114,14 @@ export const DashboardSidebar = ({
                   onClick={() => handleSelectItem(item.id)}
                   className={`w-full h-10 px-3 rounded-[8px] text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2.5 ${
                     isActive
-                      ? 'bg-[#024e1b] text-white shadow-xs ring-2 ring-[#ce993e]'
-                      : 'bg-[#063c18]/80 hover:bg-[#024e1b] text-white/90 hover:text-white'
-                  } [&_svg]:text-[#ce993e]`}
+                      ? 'bg-[#054e1e] text-white shadow-xs ring-2 ring-[#cf9a3f]'
+                      : 'bg-[#063c18]/80 hover:bg-[#054e1e] text-white/90 hover:text-white'
+                  } [&_svg]:text-[#cf9a3f]`}
                 >
                   {Icon && <Icon className="w-4 h-4 shrink-0" />}
                   <span className="truncate font-bold">{item.label}</span>
                   {item.badge !== undefined && (
-                    <span className="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#ce993e] text-[#072110]">
+                    <span className="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#cf9a3f] text-[#033715]">
                       {item.badge}
                     </span>
                   )}

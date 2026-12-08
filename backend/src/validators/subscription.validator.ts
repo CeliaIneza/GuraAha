@@ -6,6 +6,6 @@ import { z } from 'zod';
 // needing this enum updated too.
 export const initiateSubscriptionSchema = z.object({
   plan: z.string().min(1),
-  phone: z.string().min(8).max(20),
+  phone: z.string().trim().min(8).max(30),
 });
 export type InitiateSubscriptionInput = z.infer<typeof initiateSubscriptionSchema>;

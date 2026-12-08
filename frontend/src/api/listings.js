@@ -1,4 +1,4 @@
-import { api } from './client';
+import { api, uploadFormWithProgress } from './client';
 
 function toQuery(params) {
   const search = new URLSearchParams();
@@ -17,16 +17,22 @@ export const listingsApi = {
   getPhotos: (id) => api(`/listings/${id}/photos`),
   getMine: () => api('/listings/me/mine', { auth: true }),
   create: (payload) => api('/listings', { method: 'POST', body: payload, auth: true }),
-  addPhoto: (id, file, sortOrder = 0) => {
+  addPhoto: (id, file, sortOrder = 0, options = {}) => {
     const form = new FormData();
     form.append('photo', file);
     form.append('sortOrder', String(sortOrder));
-    return api(`/listings/${id}/photos`, { method: 'POST', body: form, form: true, auth: true });
+    return uploadFormWithProgress(`/listings/${id}/photos`, form, {
+      onProgress: options.onProgress,
+      timeoutMs: 120000,
+    });
   },
-  uploadVideo: (id, file) => {
+  uploadVideo: (id, file, options = {}) => {
     const form = new FormData();
     form.append('video', file);
-    return api(`/listings/${id}/video`, { method: 'POST', body: form, form: true, auth: true });
+    return uploadFormWithProgress(`/listings/${id}/video`, form, {
+      onProgress: options.onProgress,
+      timeoutMs: 300000,
+    });
   },
   removeVideo: (id) =>
     api(`/listings/${id}/video`, { method: 'DELETE', auth: true }),

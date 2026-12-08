@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, BedDouble, Bath, Car } from 'lucide-react';
+import { MapPin, BedDouble, Bath, Car, ImageOff } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useApp } from '../context/AppContext';
 import {
@@ -17,16 +17,13 @@ import {
 } from '../utils/listing';
 import { Card } from './ui/card';
 
-const fallbackImg =
-  'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=800&auto=format&fit=crop&q=80';
-
 export const ListingCard = ({ listing, onClick, className }) => {
   const navigate = useNavigate();
   const { lang, t, tCat } = useApp();
   const [imgError, setImgError] = useState(false);
 
   const title = listingTitle(listing, lang) || 'Property Listing';
-  const cover = listingCoverUrl(listing, 900) || fallbackImg;
+  const cover = listingCoverUrl(listing);
   const price = listingPrice(listing);
   const size = listingSize(listing);
   const location = listingLocationLine(listing, ['sector', 'district'], lang);
@@ -58,11 +55,13 @@ export const ListingCard = ({ listing, onClick, className }) => {
     navigate(`/browse?deal=${isRent ? 'rent' : 'sale'}`);
   };
 
+  const showPhoto = Boolean(cover && !imgError);
+
   return (
     <Card
       onClick={handleClick}
       className={cn(
-        'group cursor-pointer flex flex-col justify-between overflow-hidden rounded-card border border-brand-line bg-white shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_10px_30px_rgba(2,78,27,0.12)]',
+        'group cursor-pointer flex flex-col justify-between overflow-hidden rounded-card border border-brand-line bg-white shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_10px_30px_rgba(5,78,30,0.14)]',
         className
       )}
     >
@@ -71,15 +70,22 @@ export const ListingCard = ({ listing, onClick, className }) => {
           className="relative h-[180px] w-full overflow-hidden bg-brand-bg-soft"
           style={{ backgroundImage: gradient }}
         >
-          <img
-            src={imgError || !cover ? fallbackImg : cover}
-            alt={title}
-            onError={() => setImgError(true)}
-            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-            loading="lazy"
-          />
+          {showPhoto ? (
+            <img
+              src={cover}
+              alt={title}
+              onError={() => setImgError(true)}
+              className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+              loading="lazy"
+            />
+          ) : (
+            <div className="h-full w-full flex flex-col items-center justify-center bg-gradient-to-br from-[#054e1e]/15 via-[#E7F2EA] to-[#cf9a3f]/20 text-[#054e1e] px-4 text-center">
+              <ImageOff className="w-7 h-7 opacity-60 mb-1.5" />
+              <span className="text-xs font-semibold opacity-75">No photos uploaded</span>
+            </div>
+          )}
 
-          {/* Top-Left Deal Ribbon Ticker: For sale (Brand Green) / For rent (Blue) */}
+          {/* Top-Left Deal Ribbon Ticker: For sale (#054e1e) / For rent (Blue) */}
           <button
             type="button"
             onClick={handleTickerClick}
@@ -88,7 +94,7 @@ export const ListingCard = ({ listing, onClick, className }) => {
               'absolute top-2.5 left-0 z-10 inline-flex items-center gap-1.5 pl-3 pr-3.5 py-1.5 rounded-r-full text-white text-[11px] font-extrabold uppercase tracking-[0.8px] shadow-md transition-transform hover:translate-x-0.5 cursor-pointer',
               isRent
                 ? 'bg-gradient-to-br from-[#2B4C7E] to-[#1D3559]'
-                : 'bg-gradient-to-br from-[#024e1b] to-[#013512]'
+                : 'bg-gradient-to-br from-[#054e1e] to-[#033715]'
             )}
           >
             <span className="w-1.5 h-1.5 rounded-full bg-white/95 inline-block" />
@@ -97,7 +103,7 @@ export const ListingCard = ({ listing, onClick, className }) => {
 
           {/* Top-Right Featured Badge */}
           {isFeatured && (
-            <div className="pointer-events-none absolute top-2.5 right-2.5 z-10 rounded-full bg-gradient-to-br from-[#ce993e] to-[#b6822b] px-2.5 py-1 text-[10.5px] font-extrabold uppercase tracking-wider text-[#022d10] shadow-md">
+            <div className="pointer-events-none absolute top-2.5 right-2.5 z-10 rounded-full bg-gradient-to-br from-[#cf9a3f] to-[#b3802c] px-2.5 py-1 text-[10.5px] font-extrabold uppercase tracking-wider text-[#033715] shadow-md">
               ★ {t('featured_badge')}
             </div>
           )}
@@ -131,7 +137,7 @@ export const ListingCard = ({ listing, onClick, className }) => {
 
           {location && (
             <div className="flex items-center gap-1.5 pt-0.5 text-[13px] text-brand-ink-soft">
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#024e1b]" />
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#054e1e]" />
               <span className="truncate">{location}</span>
             </div>
           )}
@@ -142,19 +148,19 @@ export const ListingCard = ({ listing, onClick, className }) => {
             <div className="flex flex-wrap items-center gap-2 pt-1 text-[11.5px] font-medium text-brand-ink-soft">
               {listing?.bedrooms != null && (
                 <span className="inline-flex items-center gap-1 bg-brand-bg-soft px-2 py-0.5 rounded-md border border-brand-line/70">
-                  <BedDouble className="w-3 h-3 text-[#024e1b]" />
+                  <BedDouble className="w-3 h-3 text-[#054e1e]" />
                   {listing.bedrooms}
                 </span>
               )}
               {listing?.bathrooms != null && (
                 <span className="inline-flex items-center gap-1 bg-brand-bg-soft px-2 py-0.5 rounded-md border border-brand-line/70">
-                  <Bath className="w-3 h-3 text-[#024e1b]" />
+                  <Bath className="w-3 h-3 text-[#054e1e]" />
                   {listing.bathrooms}
                 </span>
               )}
               {listing?.garages != null && (
                 <span className="inline-flex items-center gap-1 bg-brand-bg-soft px-2 py-0.5 rounded-md border border-brand-line/70">
-                  <Car className="w-3 h-3 text-[#024e1b]" />
+                  <Car className="w-3 h-3 text-[#054e1e]" />
                   {listing.garages}
                 </span>
               )}

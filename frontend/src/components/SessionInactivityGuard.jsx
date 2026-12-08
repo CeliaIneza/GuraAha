@@ -103,9 +103,9 @@ export const SessionInactivityGuard = () => {
 
   return (
     <div className="fixed inset-0 z-[200] bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl border-2 border-[#ce993e] overflow-hidden p-6 space-y-4">
+      <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl border-2 border-[#CF9A3F] overflow-hidden p-6 space-y-4">
         <div className="flex items-start gap-3">
-          <div className="w-11 h-11 rounded-full bg-[#FAF0DA] text-[#a67725] border border-[#ce993e]/50 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-full bg-[#FAF0DA] text-[#a67725] border border-[#CF9A3F]/50 flex items-center justify-center shrink-0">
             <ShieldAlert className="w-6 h-6" />
           </div>
           <div>
@@ -113,13 +113,13 @@ export const SessionInactivityGuard = () => {
               Session Expiring Soon
             </h3>
             <p className="text-xs sm:text-sm text-brand-ink-soft mt-1 leading-relaxed">
-              To protect your <strong>{user?.role}</strong> account, you will be automatically logged out due to inactivity in:
+              To protect your <strong>{user?.role === 'BLOCKER' ? 'BROKER' : user?.role}</strong> account, you will be automatically logged out due to inactivity in:
             </p>
           </div>
         </div>
 
         <div className="py-3 px-4 rounded-xl bg-[#022d10] text-white text-center">
-          <div className="text-3xl font-extrabold font-mono text-[#ce993e] tracking-widest">
+          <div className="text-3xl font-extrabold font-mono text-[#CF9A3F] tracking-widest">
             {mins}:{secs}
           </div>
         </div>
@@ -136,9 +136,9 @@ export const SessionInactivityGuard = () => {
           <button
             type="button"
             onClick={resetActivity}
-            className="h-11 rounded-xl bg-[#024e1b] hover:bg-[#013813] text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
+            className="h-11 rounded-xl bg-[#054E1E] hover:bg-[#033A16] text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
           >
-            <RefreshCw className="w-4 h-4 text-[#ce993e]" />
+            <RefreshCw className="w-4 h-4 text-[#CF9A3F]" />
             <span>Stay Logged In</span>
           </button>
         </div>

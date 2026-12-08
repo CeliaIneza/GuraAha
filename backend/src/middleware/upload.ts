@@ -57,16 +57,18 @@ export function createVideoUploader(subfolder: string) {
   const VIDEO_MIME_EXTENSIONS: Record<string, string> = {
     "video/mp4": ".mp4",
     "video/webm": ".webm",
+    "video/quicktime": ".mov",
   };
   const ALLOWED_VIDEO_MIMES = Object.keys(VIDEO_MIME_EXTENSIONS);
-  const MAX_VIDEO_SIZE_BYTES = 30 * 1024 * 1024; // 30 MB
+  const MAX_VIDEO_SIZE_BYTES = 100 * 1024 * 1024; // 100 MB
 
   const storage = multer.diskStorage({
     destination: (_req, _file, cb) => cb(null, destination),
     filename: (_req, file, cb) => {
+      const extFromOrig = path.extname(file.originalname || "").toLowerCase();
       const ext =
         VIDEO_MIME_EXTENSIONS[file.mimetype] ||
-        (path.extname(file.originalname || "").toLowerCase() === ".webm" ? ".webm" : ".mp4");
+        ([".mp4", ".webm", ".mov"].includes(extFromOrig) ? extFromOrig : ".mp4");
       cb(null, `${randomUUID()}${ext}`);
     },
   });
@@ -76,8 +78,8 @@ export function createVideoUploader(subfolder: string) {
     limits: { fileSize: MAX_VIDEO_SIZE_BYTES },
     fileFilter: (_req: Request, file, cb) => {
       const ext = path.extname(file.originalname || "").toLowerCase();
-      if (!ALLOWED_VIDEO_MIMES.includes(file.mimetype) && ![".mp4", ".webm"].includes(ext)) {
-        cb(new Error("Unsupported video format. Please upload an MP4 or WebM file (max 30 MB)."));
+      if (!ALLOWED_VIDEO_MIMES.includes(file.mimetype) && ![".mp4", ".webm", ".mov"].includes(ext)) {
+        cb(new Error("Unsupported video format. Please upload an MP4, WebM, or MOV video file (max 100 MB)."));
         return;
       }
       cb(null, true);
@@ -96,7 +98,7 @@ export function handleUploadErrors(
 
       if (err instanceof MulterError) {
         if (err.code === "LIMIT_FILE_SIZE") {
-          return res.status(400).json({ message: "File exceeds the maximum allowed size limit (30 MB for videos, 5 MB for images)." });
+          return res.status(400).json({ message: "File exceeds the maximum allowed size limit (100 MB for videos, 5 MB for images)." });
         }
         return res
           .status(400)

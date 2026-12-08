@@ -20,6 +20,7 @@ import {
   Unlock,
   Eye,
   EyeOff,
+  Pencil,
   Trash2,
 } from 'lucide-react';
 
@@ -27,6 +28,7 @@ export const MyPropertiesTab = ({
   listings,
   subscription,
   onNavigate,
+  onEdit,
   onToggleDisabled,
   onDelete,
 }) => {
@@ -47,7 +49,7 @@ export const MyPropertiesTab = ({
 
   return (
     <div className="space-y-6">
-      {/* 4-column metric cards: Total Properties | Live on Site | Total Contact Unlocks | Blocker Pro */}
+      {/* 4-column metric cards: Total Properties | Live on Site | Total Contact Unlocks | Broker Pro */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
         {/* Total Properties */}
         <Card className="rounded-[9px] border-brand-line p-5 bg-white shadow-xs min-h-[140px] flex flex-col justify-between">
@@ -55,7 +57,7 @@ export const MyPropertiesTab = ({
             <span className="text-xs font-bold text-brand-ink-soft uppercase tracking-wider">
               My Listings
             </span>
-            <div className="w-8 h-8 rounded-[7px] bg-brand-bg-soft flex items-center justify-center text-brand-green">
+            <div className="w-8 h-8 rounded-[7px] bg-brand-bg-soft flex items-center justify-center text-[#054E1E]">
               <Building2 className="w-4 h-4" />
             </div>
           </div>
@@ -75,15 +77,15 @@ export const MyPropertiesTab = ({
             <span className="text-xs font-bold text-brand-ink-soft uppercase tracking-wider">
               Approved &amp; Live
             </span>
-            <div className="w-8 h-8 rounded-[7px] bg-emerald-50 flex items-center justify-center text-emerald-600">
+            <div className="w-8 h-8 rounded-[7px] bg-[#E7F2EA] flex items-center justify-center text-[#054E1E]">
               <CheckCircle2 className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-4xl font-extrabold text-brand-green tracking-tight leading-none">
+            <span className="text-4xl font-extrabold text-[#054E1E] tracking-tight leading-none">
               {approved}
             </span>
-            <span className="text-xs text-emerald-700 font-medium">public on site</span>
+            <span className="text-xs text-[#054E1E] font-medium">public on site</span>
           </div>
         </Card>
 
@@ -93,7 +95,7 @@ export const MyPropertiesTab = ({
             <span className="text-xs font-bold text-brand-ink-soft uppercase tracking-wider">
               Contact Unlocks
             </span>
-            <div className="w-8 h-8 rounded-[7px] bg-amber-50 flex items-center justify-center text-amber-600">
+            <div className="w-8 h-8 rounded-[7px] bg-[#FFFDF6] flex items-center justify-center text-[#CF9A3F]">
               <Unlock className="w-4 h-4" />
             </div>
           </div>
@@ -109,12 +111,12 @@ export const MyPropertiesTab = ({
         <Card className="rounded-[9px] border-brand-line bg-white shadow-xs min-h-[140px] p-4 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-xs font-extrabold text-brand-ink uppercase tracking-wider">
-              Blocker Pro Plan
+              Broker Pro Plan
             </span>
             <button
               type="button"
               onClick={() => onNavigate('subscription')}
-              className="text-xs font-bold text-brand-green bg-brand-green/10 hover:underline cursor-pointer px-2 py-0.5 rounded-[5px]"
+              className="text-xs font-bold text-[#054E1E] bg-[#054E1E]/10 hover:underline cursor-pointer px-2 py-0.5 rounded-[5px]"
             >
               {subActive ? 'Manage' : 'Subscribe'}
             </button>
@@ -124,7 +126,7 @@ export const MyPropertiesTab = ({
             <span
               className={`inline-flex items-center text-xs font-bold px-2.5 py-0.5 rounded-[5px] ${
                 subActive
-                  ? 'text-brand-green bg-brand-green/10'
+                  ? 'text-[#054E1E] bg-[#E7F2EA]'
                   : 'text-amber-700 bg-amber-50'
               }`}
             >
@@ -145,7 +147,7 @@ export const MyPropertiesTab = ({
         <Button
           onClick={() => onNavigate('add')}
           variant="default"
-          className="rounded-[9px] font-bold text-sm flex items-center gap-2 shadow-xs cursor-pointer px-5 h-10"
+          className="rounded-[9px] font-bold text-sm flex items-center gap-2 shadow-xs cursor-pointer px-5 h-10 bg-[#054E1E] hover:bg-[#033715]"
         >
           <PlusCircle className="w-4 h-4 shrink-0" />
           <span>+ Post New Listing</span>
@@ -183,6 +185,10 @@ export const MyPropertiesTab = ({
                   cat && sub && cat.toLowerCase() !== sub.toLowerCase()
                     ? `${cat} · ${sub}`
                     : cat || sub || item.type || 'Plot';
+                const canBrokerEdit =
+                  item.status === 'PENDING' || item.status === 'NEEDS_REVISION';
+                const reviewNote = item.admin_note || item.rejection_reason;
+
                 return (
                   <tr key={item.id} className="hover:bg-brand-bg-soft/40 transition-colors">
                     <td className="py-3 px-4">
@@ -191,7 +197,7 @@ export const MyPropertiesTab = ({
                         className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           isRent
                             ? 'bg-[#E5ECF6] text-[#1D3559]'
-                            : 'bg-[#E7F2EA] text-[#024e1b]'
+                            : 'bg-[#E7F2EA] text-[#054E1E]'
                         }`}
                       >
                         {isRent ? 'For rent' : 'For sale'}
@@ -203,7 +209,7 @@ export const MyPropertiesTab = ({
                     <td className="py-3 px-4 text-brand-ink-soft text-xs">
                       {listingLocationLine(item) || ' '}
                     </td>
-                    <td className="py-3 px-4 font-bold text-brand-green-dark text-xs">
+                    <td className="py-3 px-4 font-bold text-[#054E1E] text-xs">
                       {listingPrice(item).toLocaleString()} RWF
                       {isRent ? ' / mo' : ''}
                     </td>
@@ -212,14 +218,14 @@ export const MyPropertiesTab = ({
                         <span
                           className={`inline-flex items-center gap-1 text-xs font-semibold rounded-[6px] ${
                             item.status === 'APPROVED' || !item.status
-                              ? 'text-brand-green'
+                              ? 'text-[#054E1E]'
                               : item.status === 'PENDING' || item.status === 'NEEDS_REVISION'
                               ? 'text-amber-800'
                               : 'bg-red-50 text-red-800 border border-red-200 px-1.5 py-0.5'
                           }`}
                         >
                           {(item.status === 'APPROVED' || !item.status) && (
-                            <CheckCircle2 className="w-3.5 h-3.5 text-brand-green" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#054E1E]" />
                           )}
                           {item.status === 'PENDING' && (
                             <Clock className="w-3.5 h-3.5 text-amber-700" />
@@ -238,12 +244,27 @@ export const MyPropertiesTab = ({
                           </span>
                         )}
                       </div>
+                      {reviewNote && (
+                        <div className="text-[11px] text-amber-800 mt-1 max-w-[220px] truncate" title={reviewNote}>
+                          Note: {reviewNote}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-xs font-bold text-brand-ink">
                       🔓 {Number(item.unlock_count ?? item.unlockCount ?? 0)}
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
+                        {onEdit && canBrokerEdit && (
+                          <button
+                            type="button"
+                            onClick={() => onEdit(item)}
+                            className="h-8 px-2.5 rounded-[7px] border border-[#054E1E]/35 bg-[#E7F2EA]/70 hover:bg-[#054E1E] hover:text-white text-xs font-bold text-[#054E1E] inline-flex items-center gap-1 cursor-pointer transition-colors"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => navigate(`/listing/${item.id}`)}
@@ -260,7 +281,7 @@ export const MyPropertiesTab = ({
                           >
                             {item.is_disabled ? (
                               <>
-                                <Eye className="w-3.5 h-3.5 text-brand-green" />
+                                <Eye className="w-3.5 h-3.5 text-[#054E1E]" />
                                 <span>Enable</span>
                               </>
                             ) : (

@@ -43,7 +43,7 @@ export class ContactUnlockService {
       throw new Error('This listing is currently disabled or on hold');
     }
     if (type === 'OWNER' && !(listing.owner_phone && String(listing.owner_phone).trim())) {
-      throw new Error('Owner contact is not provided for this listing. Please unlock the Blocker contact instead.');
+      throw new Error('Owner contact is not provided for this listing. Please unlock the Broker contact instead.');
     }
 
     const existing = await this.contactUnlockRepository.findByUserAndListing(userId, listingId, type);

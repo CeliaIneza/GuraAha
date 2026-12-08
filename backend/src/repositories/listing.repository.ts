@@ -684,12 +684,16 @@ export class ListingRepository {
       return null;
     }
 
-    let newStatus = input.status ? input.status.toUpperCase() : current.status;
+    let newStatus = isAdmin && input.status ? input.status.toUpperCase() : current.status;
+    let clearRejection = false;
     const priceChanged = input.priceRwf !== undefined && Number(input.priceRwf) !== Number(current.price_rwf);
     const upiChanged = input.upiNumber !== undefined && input.upiNumber !== current.upi_number;
     const dealChanged = input.deal !== undefined && input.deal.toLowerCase() !== (current.deal || "sale").toLowerCase();
 
-    if (!isAdmin && current.status === "APPROVED" && (priceChanged || upiChanged || dealChanged)) {
+    if (!isAdmin && current.status === "NEEDS_REVISION") {
+      newStatus = "PENDING";
+      clearRejection = true;
+    } else if (!isAdmin && current.status === "APPROVED" && (priceChanged || upiChanged || dealChanged)) {
       newStatus = "PENDING";
     }
 
@@ -703,8 +707,8 @@ export class ListingRepository {
     }
 
     const deal = input.deal ? (input.deal.toLowerCase() === "rent" ? "rent" : "sale") : current.deal || "sale";
-    const isFeatured = input.isFeatured !== undefined ? Boolean(input.isFeatured) : Boolean(current.is_featured);
-    const isDisabled = input.isDisabled !== undefined ? Boolean(input.isDisabled) : Boolean(current.is_disabled);
+    const isFeatured = isAdmin && input.isFeatured !== undefined ? Boolean(input.isFeatured) : Boolean(current.is_featured);
+    const isDisabled = isAdmin && input.isDisabled !== undefined ? Boolean(input.isDisabled) : Boolean(current.is_disabled);
 
     const nextCategory = input.category !== undefined ? (input.category || current.category) : current.category;
     const nextSubType = input.subType !== undefined ? (input.subType || nextCategory) : current.sub_type;
@@ -763,12 +767,13 @@ export class ListingRepository {
         vip_reason = $34,
         vip_early_access_days = COALESCE($35, vip_early_access_days),
         status = $36,
+        rejection_reason = CASE WHEN $38::boolean THEN NULL ELSE rejection_reason END,
         updated_at = NOW()
       WHERE id = $37
       RETURNING ${LISTING_COLUMNS}
       `,
       [
-        input.blockerId ?? null,
+        isAdmin ? input.blockerId ?? null : null,
         input.villageId ?? null,
         input.titleRw !== undefined ? input.titleRw : current.title_rw,
         input.titleEn !== undefined ? input.titleEn : current.title_en,
@@ -802,9 +807,10 @@ export class ListingRepository {
         isVip ? wasPrice ?? null : null,
         isVip ? discountPercent ?? null : null,
         input.vipReason !== undefined ? (input.vipReason || null) : current.vip_reason,
-        input.vipEarlyAccessDays ?? null,
+        isAdmin ? input.vipEarlyAccessDays ?? null : null,
         newStatus,
         listingId,
+        clearRejection,
       ]
     );
     return result.rows[0] ?? null;

@@ -10,6 +10,7 @@ import { EmailService } from "./email.service";
 import { CreateListingInput } from "../validators/listing.validator";
 import { UPLOAD_ROOT } from "../middleware/upload";
 import { db } from "../config/database";
+import { normalizeInternationalPhone } from "../utils/validators";
 
 interface RequestingUser {
     id: string;
@@ -59,22 +60,22 @@ export class ListingService {
                     `SELECT id FROM blocker_profiles WHERE status = 'APPROVED' ORDER BY created_at ASC LIMIT 1`
                 );
                 if (!anyBlocker.rows[0]) {
-                    throw new Error('At least one approved blocker must exist to assign this listing');
+                    throw new Error('At least one approved broker must exist to assign this listing');
                 }
                 blockerId = anyBlocker.rows[0].id;
             }
         } else {
             const blockerProfile = await this.blockerRepository.findByUserId(userId);
             if (!blockerProfile) {
-                throw new Error('No blocker profile found for this user');
+                throw new Error('No broker profile found for this user');
             }
             if (blockerProfile.status !== 'APPROVED') {
-                throw new Error('Only approved blockers can create listings');
+                throw new Error('Only approved brokers can create listings');
             }
             const activeSub = await this.subscriptionRepository.findCurrentActive(blockerProfile.id);
             if (!activeSub) {
                 throw new Error(
-                    'Active Blocker Pro subscription required. Please subscribe to a Weekly or Monthly Blocker Pro plan before adding a property listing.'
+                    'Active Broker Pro subscription required. Please subscribe to a Weekly or Monthly Broker Pro plan before adding a property listing.'
                 );
             }
             blockerId = blockerProfile.id;
@@ -109,6 +110,7 @@ export class ListingService {
 
         const effectiveCategory = input.category || input.type || 'Land and Plots';
         const effectiveSubType = input.subType || input.type || effectiveCategory;
+        const normalizedOwnerPhone = input.ownerPhone ? normalizeInternationalPhone(input.ownerPhone) : null;
 
         const created = await this.listingRepository.create({
             blockerId: blockerId!,
@@ -130,7 +132,7 @@ export class ListingService {
             sizeUnit: input.sizeUnit || 'sqm',
             upiNumber: input.upiNumber ?? null,
             ownerName: input.ownerName ?? null,
-            ownerPhone: input.ownerPhone ?? null,
+            ownerPhone: normalizedOwnerPhone,
             ownershipDocumentPath: input.ownershipDocumentPath ?? null,
             bedrooms: input.bedrooms ?? null,
             bathrooms: input.bathrooms ?? null,
@@ -158,7 +160,7 @@ export class ListingService {
             ])
             .catch(() => {});
 
-        // Notify Blocker & Admin via Email
+        // Notify Broker & Admin via Email
         db.query(
             `SELECT u.email, u.first_name, u.last_name FROM blocker_profiles bp INNER JOIN users u ON u.id = bp.user_id WHERE bp.id = $1 LIMIT 1`,
             [blockerId]
@@ -172,7 +174,7 @@ export class ListingService {
                             blockerUser.email,
                             `Guraaha – Listing Submitted: "${listingTitle}"`,
                             `Your Property Listing Was Submitted`,
-                            `Hello ${blockerUser.first_name || 'Blocker'}, your listing "${listingTitle}" (${Number(created.price_rwf || 0).toLocaleString()} RWF) has been received and is pending verification by the Guraaha Admin.`
+                            `Hello ${blockerUser.first_name || 'Broker'}, your listing "${listingTitle}" (${Number(created.price_rwf || 0).toLocaleString()} RWF) has been received and is pending verification by the Guraaha Admin.`
                         )
                         .catch(() => {});
                 }
@@ -187,7 +189,7 @@ export class ListingService {
                                     adminEmails,
                                     `Guraaha Admin – New Listing Pending Review: "${listingTitle}"`,
                                     `New Property Listing Submitted`,
-                                    `A new property listing "${listingTitle}" (${Number(created.price_rwf || 0).toLocaleString()} RWF) has been submitted by ${blockerUser ? `${blockerUser.first_name || ''} ${blockerUser.last_name || ''}`.trim() : 'a Blocker'} and is awaiting approval in the Admin Panel.`
+                                    `A new property listing "${listingTitle}" (${Number(created.price_rwf || 0).toLocaleString()} RWF) has been submitted by ${blockerUser ? `${blockerUser.first_name || ''} ${blockerUser.last_name || ''}`.trim() : 'a Broker'} and is awaiting approval in the Admin Panel.`
                                 )
                                 .catch(() => {});
                         }
@@ -440,11 +442,32 @@ export class ListingService {
         if (!isAdmin) {
             const blockerProfile = await this.blockerRepository.findByUserId(userId);
             if (!blockerProfile) {
-                throw new Error('No blocker profile found for this user');
+                throw new Error('No broker profile found for this user');
             }
             blockerId = blockerProfile.id;
+
+            const existing = await this.listingRepository.findById(listingId);
+            if (!existing || existing.blocker_id !== blockerId) {
+                throw new Error('Listing not found or you do not own this listing');
+            }
+            if (existing.status === 'REJECTED') {
+                throw new Error('Rejected listings cannot be edited. Please submit a new listing.');
+            }
         }
-        const updated = await this.listingRepository.update(listingId, blockerId, input, isAdmin);
+
+        const sanitizedInput: UpdateListingInput = { ...input };
+        if (sanitizedInput.ownerPhone) {
+            sanitizedInput.ownerPhone = normalizeInternationalPhone(sanitizedInput.ownerPhone);
+        }
+        if (!isAdmin) {
+            delete sanitizedInput.status;
+            delete sanitizedInput.isFeatured;
+            delete sanitizedInput.isDisabled;
+            delete sanitizedInput.blockerId;
+            delete sanitizedInput.vipEarlyAccessDays;
+        }
+
+        const updated = await this.listingRepository.update(listingId, blockerId, sanitizedInput, isAdmin);
         if (!updated) {
             throw new Error('Listing not found or you do not own this listing');
         }

@@ -9,7 +9,7 @@ export class BlockerController {
             const application = await this.blockerService.apply(req.user?.id, req.body);
 
             return res.status(201).json({
-                message: 'Blocker application submitted successfully',
+                message: 'Broker application submitted successfully',
                 data: application,
             });
         } catch (error) {
@@ -17,7 +17,7 @@ export class BlockerController {
                 message:
                     error instanceof Error
                         ? error.message
-                        : 'Failed to submit blocker application',
+                        : 'Failed to submit broker application',
             });
         }
     };
@@ -29,7 +29,7 @@ export class BlockerController {
         } catch (error) {
             return res.status(404).json({
                 message:
-                    error instanceof Error ? error.message : 'Blocker application not found',
+                    error instanceof Error ? error.message : 'Broker application not found',
             });
         }
     };
@@ -50,7 +50,7 @@ export class BlockerController {
         try {
             const result = await this.blockerService.approve(String(req.params.id), req.user.id);
             return res.status(200).json({
-                message: 'Blocker application approved successfully',
+                message: 'Broker application approved successfully',
                 data: result,
             });
         } catch (error) {
@@ -68,7 +68,7 @@ export class BlockerController {
                 req.body.rejectionReason || req.body.adminNote || 'Rejected by admin'
             );
             return res.status(200).json({
-                message: 'Blocker application rejected',
+                message: 'Broker application rejected',
                 data: result,
             });
         } catch (error) {
@@ -82,12 +82,12 @@ export class BlockerController {
         try {
             const result = await this.blockerService.toggleSuspend(String(req.params.id), req.user.id);
             return res.status(200).json({
-                message: result.status === 'SUSPENDED' ? 'Blocker suspended' : 'Blocker reactivated',
+                message: result.status === 'SUSPENDED' ? 'Broker suspended' : 'Broker reactivated',
                 data: result,
             });
         } catch (error) {
             return res.status(400).json({
-                message: error instanceof Error ? error.message : 'Failed to toggle blocker suspension',
+                message: error instanceof Error ? error.message : 'Failed to toggle broker suspension',
             });
         }
     };
@@ -105,7 +105,7 @@ export class BlockerController {
             });
         } catch (error) {
             return res.status(400).json({
-                message: error instanceof Error ? error.message : 'Failed to reset blocker password',
+                message: error instanceof Error ? error.message : 'Failed to reset broker password',
             });
         }
     };
@@ -114,12 +114,12 @@ export class BlockerController {
         try {
             const result = await this.blockerService.adminSaveBlocker(req.user.id, req.body || {});
             return res.status(200).json({
-                message: 'Blocker saved successfully',
+                message: 'Broker saved successfully',
                 data: result,
             });
         } catch (error) {
             return res.status(400).json({
-                message: error instanceof Error ? error.message : 'Failed to save blocker',
+                message: error instanceof Error ? error.message : 'Failed to save broker',
             });
         }
     };
@@ -132,7 +132,7 @@ export class BlockerController {
                 req.body?.adminNote || req.body?.rejectionReason || 'Revision requested by admin'
             );
             return res.status(200).json({
-                message: 'Revision requested on blocker application',
+                message: 'Revision requested on broker application',
                 data: result,
             });
         } catch (error) {
@@ -146,11 +146,11 @@ export class BlockerController {
         try {
             await this.blockerService.delete(String(req.params.id));
             return res.status(200).json({
-                message: 'Blocker application deleted successfully',
+                message: 'Broker application deleted successfully',
             });
         } catch (error) {
             return res.status(400).json({
-                message: error instanceof Error ? error.message : 'Failed to delete blocker application',
+                message: error instanceof Error ? error.message : 'Failed to delete broker application',
             });
         }
     };

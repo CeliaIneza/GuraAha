@@ -101,6 +101,16 @@ export class IntouchPayProvider implements PaymentProvider {
   private readonly partnerPassword = env.INTOUCHPAY_PARTNER_PASSWORD;
   private readonly callbackUrl = env.INTOUCHPAY_CALLBACK_URL;
 
+  private async fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...init, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async initiate(input: InitiatePaymentInput): Promise<InitiatePaymentResult> {
     if (!this.username || !this.accountNo || !this.partnerPassword || !this.callbackUrl) {
       throw new Error(
@@ -113,20 +123,24 @@ export class IntouchPayProvider implements PaymentProvider {
     const mobilephone = normalizeMobilePhone(input.phone);
     const callbackurl = resolveCallbackUrl(this.callbackUrl);
 
-    const response = await fetch(this.baseUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        username: this.username,
-        accountno: this.accountNo,
-        timestamp,
-        amount: input.amountRwf,
-        password,
-        mobilephone,
-        requesttransactionid: input.internalPaymentId,
-        callbackurl,
-      }),
-    });
+    const response = await this.fetchWithTimeout(
+      this.baseUrl,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: this.username,
+          accountno: this.accountNo,
+          timestamp,
+          amount: input.amountRwf,
+          password,
+          mobilephone,
+          requesttransactionid: input.internalPaymentId,
+          callbackurl,
+        }),
+      },
+      12000
+    );
 
     const raw = (await response.json()) as RequestPaymentResponse;
 
@@ -152,21 +166,25 @@ export class IntouchPayProvider implements PaymentProvider {
     const password = computePassword(this.username, this.accountNo, this.partnerPassword, timestamp);
     const mobilephone = normalizeMobilePhone(input.phone);
 
-    const response = await fetch(this.depositUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        username: this.username,
-        timestamp,
-        amount: input.amountRwf,
-        withdrawcharge: input.withdrawCharge ?? 1,
-        reason: input.reason ?? 'GURAAHA DEPOSIT',
-        password,
-        sid: input.sid ?? '1',
-        mobilephone,
-        requesttransactionid: input.internalPaymentId,
-      }),
-    });
+    const response = await this.fetchWithTimeout(
+      this.depositUrl,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: this.username,
+          timestamp,
+          amount: input.amountRwf,
+          withdrawcharge: input.withdrawCharge ?? 1,
+          reason: input.reason ?? 'GURAAHA DEPOSIT',
+          password,
+          sid: input.sid ?? '1',
+          mobilephone,
+          requesttransactionid: input.internalPaymentId,
+        }),
+      },
+      12000
+    );
 
     const raw = (await response.json()) as RequestPaymentResponse;
 
@@ -190,18 +208,22 @@ export class IntouchPayProvider implements PaymentProvider {
       const timestamp = formatTimestamp(new Date());
       const password = computePassword(this.username, this.accountNo, this.partnerPassword, timestamp);
 
-      const response = await fetch(this.statusUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: this.username,
-          accountno: this.accountNo,
-          timestamp,
-          password,
-          requesttransactionid: requestTransactionId,
-          ...(providerReference ? { transactionid: providerReference } : {}),
-        }),
-      });
+      const response = await this.fetchWithTimeout(
+        this.statusUrl,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: this.username,
+            accountno: this.accountNo,
+            timestamp,
+            password,
+            requesttransactionid: requestTransactionId,
+            ...(providerReference ? { transactionid: providerReference } : {}),
+          }),
+        },
+        4000
+      );
 
       if (!response.ok) {
         return { status: 'PENDING', rawResponse: null };

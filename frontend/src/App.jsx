@@ -23,6 +23,16 @@ import { ProtectedRoute } from './components/ProtectedRoute.jsx';
 import { SessionInactivityGuard } from './components/SessionInactivityGuard.jsx';
 import { AnalyticsTracker } from './components/AnalyticsTracker.jsx';
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  React.useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [pathname]);
+  return null;
+}
+
 class AppErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
@@ -52,7 +62,7 @@ class AppErrorBoundary extends React.Component {
                 this.setState({ hasError: false, error: null });
                 window.location.href = '/';
               }}
-              className="px-4 py-2 rounded-[9px] bg-[#024e1b] text-white text-sm font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-[9px] bg-[#054e1e] text-white text-sm font-semibold cursor-pointer"
             >
               Reload Homepage
             </button>
@@ -75,6 +85,7 @@ function MainLayout() {
         isDashboardView ? 'h-dvh overflow-hidden' : ''
       }`}
     >
+      <ScrollToTop />
       <AnalyticsTracker />
       <Header />
       <main
@@ -93,6 +104,7 @@ function MainLayout() {
           <Route path="/updates/:id" element={<NewsPage />} />
           <Route path="/news" element={<NewsPage />} />
           <Route path="/news/:id" element={<NewsPage />} />
+          <Route path="/become-broker" element={<BecomeBlockerPage />} />
           <Route path="/become-blocker" element={<BecomeBlockerPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/login" element={<LoginPage />} />

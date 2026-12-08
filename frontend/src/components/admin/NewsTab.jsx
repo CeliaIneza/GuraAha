@@ -130,8 +130,16 @@ export const NewsTab = ({ showToast }) => {
 
   const handlePush = async (a) => {
     try {
-      await newsApi.pushNotification(a.id);
-      showToast(`🔔 Notification pushed via in-app bell, WhatsApp & Email: "${a.title_en || a.title}"`);
+      const res = await newsApi.pushNotification(a.id);
+      const d = res?.dispatch || {};
+      const emailPart = `${d.emailsSent || 0} email(s)${d.emailConfigured === false ? ' [SMTP mock]' : ''}`;
+      // TODO (future): Uncomment when WhatsApp alerts are re-enabled
+      // const waPart = d.whatsappConfigured
+      //   ? `${d.whatsappSent || 0} WhatsApp`
+      //   : 'WhatsApp API not configured';
+      showToast(
+        `🔔 "${a.title_en || a.title}" pushed (${d.inAppCount || 0} in-app, ${emailPart}).`
+      );
       loadArticles();
     } catch (err) {
       showToast(err.message || 'Failed to push notification');
@@ -161,7 +169,7 @@ export const NewsTab = ({ showToast }) => {
     <Panel
       icon={Newspaper}
       title={`News & Notifications (${articles.length})`}
-      subtitle="Publish market updates, guides, and push real-time notifications to the Header bell, WhatsApp & Email"
+      subtitle="Publish market updates, guides, and push real-time notifications to the Header bell & Email"
       actions={
         <div className="flex items-center gap-2">
           <button
@@ -290,7 +298,7 @@ export const NewsTab = ({ showToast }) => {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-6 py-4 border-b border-brand-line flex items-center justify-between bg-brand-bg-soft/50">
-              <span className="inline-block px-3 py-1 rounded-full bg-[#E7F2EA] text-[#024e1b] text-xs font-bold">
+              <span className="inline-block px-3 py-1 rounded-full bg-[#E7F2EA] text-[#054E1E] text-xs font-bold">
                 {viewingArticle.topic || viewingArticle.tag || viewingArticle.category || 'Market'}
               </span>
               <button
@@ -357,7 +365,7 @@ export const NewsTab = ({ showToast }) => {
                 <button
                   type="button"
                   onClick={() => handlePush(viewingArticle)}
-                  className="px-4 py-2 rounded-[9px] bg-brand-green text-white text-xs font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-[9px] bg-[#054E1E] text-white text-xs font-bold cursor-pointer"
                 >
                   🔔 Push Notification
                 </button>
@@ -407,7 +415,7 @@ export const NewsTab = ({ showToast }) => {
                   >
                     <option value="all">All Users</option>
                     <option value="buyers">Buyers</option>
-                    <option value="blockers">Blockers</option>
+                    <option value="blockers">Brokers</option>
                     <option value="vip">VIP Members</option>
                   </select>
                 </div>
@@ -435,7 +443,7 @@ export const NewsTab = ({ showToast }) => {
                     </div>
                   )}
 
-                  <label className="flex items-center justify-center gap-2 h-10 px-4 rounded-[9px] border border-brand-green/40 bg-white hover:bg-brand-pale text-brand-green text-xs font-bold cursor-pointer transition-colors">
+                  <label className="flex items-center justify-center gap-2 h-10 px-4 rounded-[9px] border border-[#054E1E]/40 bg-white hover:bg-brand-pale text-[#054E1E] text-xs font-bold cursor-pointer transition-colors">
                     {uploadingImage ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -506,7 +514,7 @@ export const NewsTab = ({ showToast }) => {
                   type="checkbox"
                   checked={form.isPublished}
                   onChange={(e) => setForm((p) => ({ ...p, isPublished: e.target.checked }))}
-                  className="accent-[#024e1b]"
+                  className="accent-[#054E1E]"
                 />
                 <span className="text-xs font-semibold text-brand-ink">
                   Publish immediately on News page

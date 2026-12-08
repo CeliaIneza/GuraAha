@@ -17,7 +17,12 @@ import {
 import { useApp } from '../../context/AppContext';
 import { listingsApi } from '../../api/listings';
 import { PropertyMap } from '../PropertyMap';
+import { compressImageFile } from '../../utils/imageCompress';
 import { getYouTubeEmbedUrl, isYouTubeUrl } from '../../utils/video';
+import {
+  isValidInternationalPhone,
+  normalizeInternationalPhone,
+} from '../../utils/validators';
 import {
   FileCheck,
   Check,
@@ -52,6 +57,9 @@ import {
   tbodyClass,
   rowClass,
 } from './AdminShared';
+
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
 
 export const ListingsTab = ({
   listings,
@@ -164,13 +172,13 @@ export const ListingsTab = ({
   const handleUploadEditVideo = async (e) => {
     const file = e.target.files?.[0];
     if (!file || !editingListing) return;
-    if (!['video/mp4', 'video/webm'].includes(file.type)) {
-      showToast?.('Only MP4 or WebM video files are supported.');
+    if (!ALLOWED_VIDEO_TYPES.includes(file.type)) {
+      showToast?.('Only MP4, WebM, or MOV video files are supported.');
       e.target.value = '';
       return;
     }
-    if (file.size > 30 * 1024 * 1024) {
-      showToast?.('Video must be 30 MB or smaller.');
+    if (file.size > MAX_VIDEO_BYTES) {
+      showToast?.('Video must be 100 MB or smaller.');
       e.target.value = '';
       return;
     }
@@ -207,8 +215,9 @@ export const ListingsTab = ({
     if (!files.length || !editingListing) return;
     setUploadingPhoto(true);
     try {
-      for (const file of files) {
-        await listingsApi.addPhoto(editingListing.id, file, editPhotos.length);
+      for (let i = 0; i < files.length; i += 1) {
+        const compressed = await compressImageFile(files[i]);
+        await listingsApi.addPhoto(editingListing.id, compressed, editPhotos.length + i);
       }
       const res = await listingsApi.getPhotos(editingListing.id);
       if (Array.isArray(res?.data)) {
@@ -239,6 +248,10 @@ export const ListingsTab = ({
   const handleSaveEdit = async (e) => {
     e.preventDefault();
     if (!editingListing) return;
+    if (editForm.ownerPhone.trim() && !isValidInternationalPhone(editForm.ownerPhone.trim())) {
+      showToast?.('Enter a valid Rwanda or international owner phone (e.g. +250 788... or +1...).');
+      return;
+    }
     setSavingEdit(true);
     try {
       const parseOptInt = (v) => {
@@ -248,6 +261,9 @@ export const ListingsTab = ({
       };
       const primaryTitle = (editForm.titleEn || editForm.title || '').trim();
       const primaryDesc = (editForm.descriptionEn || editForm.description || '').trim();
+      const normalizedOwnerPhone = editForm.ownerPhone.trim()
+        ? normalizeInternationalPhone(editForm.ownerPhone.trim())
+        : null;
       const payload = {
         title: primaryTitle,
         titleEn: primaryTitle,
@@ -272,7 +288,7 @@ export const ListingsTab = ({
         mapZoom: editForm.mapZoom ?? null,
         upiNumber: editForm.upiNumber.trim() || null,
         ownerName: editForm.ownerName.trim() || null,
-        ownerPhone: editForm.ownerPhone.trim() || null,
+        ownerPhone: normalizedOwnerPhone,
         description: primaryDesc,
         descriptionEn: primaryDesc,
         descriptionRw: editForm.descriptionRw.trim() || null,
@@ -376,13 +392,13 @@ export const ListingsTab = ({
           <LoadingState />
         ) : visible.length > 0 ? (
           <div className="overflow-x-auto">
-            {/* Exact columns: # | Property | Blocker | Type | Price (RWF) | Status | Actions */}
+            {/* Exact columns: # | Property | Broker | Type | Price (RWF) | Status | Actions */}
             <table className={`${tableClass} min-w-[880px]`}>
               <thead className={theadClass}>
                 <tr>
                   <th className="py-3 px-3.5">#</th>
                   <th className="py-3 px-3.5">Property</th>
-                  <th className="py-3 px-3.5">Blocker</th>
+                  <th className="py-3 px-3.5">Broker</th>
                   <th className="py-3 px-3.5">Type</th>
                   <th className="py-3 px-3.5">Price (RWF)</th>
                   <th className="py-3 px-3.5">Status</th>
@@ -466,7 +482,7 @@ export const ListingsTab = ({
                         <button
                           type="button"
                           onClick={() => openDetail(l)}
-                          className="font-semibold text-brand-ink hover:text-brand-green hover:underline text-left cursor-pointer flex items-center gap-1.5 flex-wrap"
+                          className="font-semibold text-brand-ink hover:text-[#054E1E] hover:underline text-left cursor-pointer flex items-center gap-1.5 flex-wrap"
                         >
                           <span>{title}</span>
                           {isFeatured && (
@@ -488,7 +504,7 @@ export const ListingsTab = ({
                       <td className="py-3 px-3.5 text-xs">
                         <div className="font-semibold text-brand-ink">{blocker}</div>
                         {code && (
-                          <span className="font-mono text-[11px] text-brand-green-dark">
+                          <span className="font-mono text-[11px] text-[#054E1E]">
                             {code}
                           </span>
                         )}
@@ -498,7 +514,7 @@ export const ListingsTab = ({
                           className={`inline-block px-2.5 py-0.5 rounded-full text-[10.5px] font-bold whitespace-nowrap ${
                             isRent
                               ? 'bg-[#E5ECF6] text-[#1D3559]'
-                              : 'bg-[#E7F2EA] text-[#024e1b]'
+                              : 'bg-[#E7F2EA] text-[#054E1E]'
                           }`}
                         >
                           {isRent ? 'For rent' : 'For sale'}
@@ -507,7 +523,7 @@ export const ListingsTab = ({
                           {typeDisplay}
                         </div>
                       </td>
-                      <td className="py-3 px-3.5 text-xs font-bold text-[#024e1b] whitespace-nowrap">
+                      <td className="py-3 px-3.5 text-xs font-bold text-[#054E1E] whitespace-nowrap">
                         {Number(l.price_rwf || 0).toLocaleString()} RWF
                         {isRent ? ' / mo' : ''}
                       </td>
@@ -555,7 +571,7 @@ export const ListingsTab = ({
                   <span key={`${c}-${idx}`} className="flex items-center gap-1">
                     <span
                       className={
-                        idx === crumbs.length - 1 ? 'font-bold text-[#024e1b]' : ''
+                        idx === crumbs.length - 1 ? 'font-bold text-[#054E1E]' : ''
                       }
                     >
                       {c}
@@ -581,22 +597,40 @@ export const ListingsTab = ({
               <div className="grid grid-cols-1 md:grid-cols-5 gap-8">
                 {/* Left 3 cols */}
                 <div className="md:col-span-3">
-                  <div
-                    className="relative w-full h-72 sm:h-80 rounded-[16px] bg-cover bg-center shadow-sm overflow-hidden bg-brand-bg-soft"
-                    style={{
-                      backgroundImage: `url('${activePhotoUrl || modalPhotos[0] || ''}')`,
-                    }}
-                  >
-                    <span
-                      className={`absolute top-3.5 left-0 inline-flex items-center gap-1.5 pl-3.5 pr-4 py-1.5 rounded-r-full text-white text-xs font-extrabold uppercase tracking-wider shadow-md ${
-                        isRentListing(selectedListing)
-                          ? 'bg-[#2B4C7E]'
-                          : 'bg-[#024e1b]'
-                      }`}
+                  {activePhotoUrl || modalPhotos[0] ? (
+                    <div
+                      className="relative w-full h-72 sm:h-80 rounded-[16px] bg-cover bg-center shadow-sm overflow-hidden bg-brand-bg-soft"
+                      style={{
+                        backgroundImage: `url('${activePhotoUrl || modalPhotos[0]}')`,
+                      }}
                     >
-                      {isRentListing(selectedListing) ? 'FOR RENT' : 'FOR SALE'}
-                    </span>
-                  </div>
+                      <span
+                        className={`absolute top-3.5 left-0 inline-flex items-center gap-1.5 pl-3.5 pr-4 py-1.5 rounded-r-full text-white text-xs font-extrabold uppercase tracking-wider shadow-md ${
+                          isRentListing(selectedListing)
+                            ? 'bg-[#2B4C7E]'
+                            : 'bg-[#054E1E]'
+                        }`}
+                      >
+                        {isRentListing(selectedListing) ? 'FOR RENT' : 'FOR SALE'}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="relative w-full h-64 rounded-[16px] border-2 border-dashed border-brand-line bg-brand-bg-soft/70 flex flex-col items-center justify-center text-center p-6 text-brand-ink-soft">
+                      <span
+                        className={`absolute top-3.5 left-0 inline-flex items-center gap-1.5 pl-3.5 pr-4 py-1.5 rounded-r-full text-white text-xs font-extrabold uppercase tracking-wider shadow-md ${
+                          isRentListing(selectedListing)
+                            ? 'bg-[#2B4C7E]'
+                            : 'bg-[#054E1E]'
+                        }`}
+                      >
+                        {isRentListing(selectedListing) ? 'FOR RENT' : 'FOR SALE'}
+                      </span>
+                      <p className="text-sm font-bold text-brand-ink">No photos uploaded</p>
+                      <p className="text-xs mt-1">
+                        This property has no uploaded photo files yet.
+                      </p>
+                    </div>
+                  )}
 
                   {/* Thumbnails row */}
                   {modalPhotos.length > 0 && (
@@ -608,7 +642,7 @@ export const ListingsTab = ({
                           onClick={() => setActivePhotoUrl(url)}
                           className={`h-20 rounded-xl bg-cover bg-center cursor-pointer transition-all ${
                             activePhotoUrl === url
-                              ? 'ring-3 ring-[#024e1b] ring-offset-1'
+                              ? 'ring-3 ring-[#054E1E] ring-offset-1'
                               : 'opacity-80 hover:opacity-100'
                           }`}
                           style={{ backgroundImage: `url('${url}')` }}
@@ -623,11 +657,11 @@ export const ListingsTab = ({
 
                   {/* Category + VIP badges */}
                   <div className="flex flex-wrap items-center gap-2 mt-2.5">
-                    <span className="px-3 py-1 rounded-full bg-[#022d10] text-[#f3dfa2] text-xs font-bold">
+                    <span className="px-3 py-1 rounded-full bg-[#033715] text-[#f3dfa2] text-xs font-bold">
                       {listingCategory(selectedListing)}
                     </span>
                     {selectedListing.is_vip && (
-                      <span className="px-3 py-1 rounded-full bg-[#ce993e] text-[#022d10] text-xs font-extrabold">
+                      <span className="px-3 py-1 rounded-full bg-[#CF9A3F] text-[#033715] text-xs font-extrabold">
                         ⭐ VIP deal
                         {selectedListing.vip_was_price_rwf
                           ? ` · was ${Number(selectedListing.vip_was_price_rwf).toLocaleString()} RWF`
@@ -645,7 +679,7 @@ export const ListingsTab = ({
                     </div>
                   )}
 
-                  {/* 6 Spec Cards matching Screenshot #4 */}
+                  {/* 6 Spec Cards */}
                   <div className="grid grid-cols-2 gap-3 mt-4">
                     <div className="bg-brand-bg-soft/60 rounded-xl p-3 border border-brand-line">
                       <span className="text-xs text-brand-ink-soft block">Listing for</span>
@@ -678,7 +712,7 @@ export const ListingsTab = ({
                       </b>
                     </div>
                     <div className="bg-brand-bg-soft/60 rounded-xl p-3 border border-brand-line">
-                      <span className="text-xs text-brand-ink-soft block">Verified blocker</span>
+                      <span className="text-xs text-brand-ink-soft block">Verified broker</span>
                       <b className="text-sm text-brand-ink">
                         {blockerLabel(selectedListing)}
                       </b>
@@ -686,7 +720,7 @@ export const ListingsTab = ({
                     {selectedListing.bedrooms != null && (
                       <div className="bg-brand-bg-soft/60 rounded-xl p-3 border border-brand-line">
                         <span className="text-xs text-brand-ink-soft flex items-center gap-1">
-                          <BedDouble className="w-3.5 h-3.5 text-[#024e1b]" /> Bedrooms
+                          <BedDouble className="w-3.5 h-3.5 text-[#054E1E]" /> Bedrooms
                         </span>
                         <b className="text-sm text-brand-ink">{selectedListing.bedrooms}</b>
                       </div>
@@ -694,7 +728,7 @@ export const ListingsTab = ({
                     {selectedListing.bathrooms != null && (
                       <div className="bg-brand-bg-soft/60 rounded-xl p-3 border border-brand-line">
                         <span className="text-xs text-brand-ink-soft flex items-center gap-1">
-                          <Bath className="w-3.5 h-3.5 text-[#024e1b]" /> Bathrooms
+                          <Bath className="w-3.5 h-3.5 text-[#054E1E]" /> Bathrooms
                         </span>
                         <b className="text-sm text-brand-ink">{selectedListing.bathrooms}</b>
                       </div>
@@ -702,7 +736,7 @@ export const ListingsTab = ({
                     {selectedListing.garages != null && (
                       <div className="bg-brand-bg-soft/60 rounded-xl p-3 border border-brand-line">
                         <span className="text-xs text-brand-ink-soft flex items-center gap-1">
-                          <Car className="w-3.5 h-3.5 text-[#024e1b]" /> Garages
+                          <Car className="w-3.5 h-3.5 text-[#054E1E]" /> Garages
                         </span>
                         <b className="text-sm text-brand-ink">{selectedListing.garages}</b>
                       </div>
@@ -718,7 +752,7 @@ export const ListingsTab = ({
                         {selectedListing.features.map((fKey) => (
                           <span
                             key={fKey}
-                            className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#E7F2EA] text-[#024e1b] text-xs font-semibold"
+                            className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#E7F2EA] text-[#054E1E] text-xs font-semibold"
                           >
                             ✓ {tFeature ? tFeature(fKey) : fKey}
                           </span>
@@ -743,7 +777,7 @@ export const ListingsTab = ({
                     return (
                       <div className="mt-6 space-y-2">
                         <h4 className="font-bold text-sm text-brand-ink flex items-center gap-1.5">
-                          <Film className="w-4 h-4 text-[#024e1b]" />
+                          <Film className="w-4 h-4 text-[#054E1E]" />
                           Video Tour
                         </h4>
                         {yt ? (
@@ -768,7 +802,7 @@ export const ListingsTab = ({
 
                   <div className="mt-6 space-y-2">
                     <h4 className="font-bold text-sm text-brand-ink flex items-center gap-1.5">
-                      <MapPin className="w-4 h-4 text-[#024e1b]" />
+                      <MapPin className="w-4 h-4 text-[#054E1E]" />
                       Property Map Location
                     </h4>
                     <PropertyMap
@@ -797,10 +831,10 @@ export const ListingsTab = ({
                   </div>
                 </div>
 
-                {/* Right 2 cols: Price & Unlocked Blocker + Owner Contact Cards (Admin always sees full contacts) */}
+                {/* Right 2 cols: Price & Unlocked Broker + Owner Contact Cards */}
                 <div className="md:col-span-2">
                   <div className="bg-white border border-brand-line rounded-[16px] p-5 shadow-sm space-y-4">
-                    <div className="text-2xl sm:text-3xl font-extrabold text-brand-green-dark">
+                    <div className="text-2xl sm:text-3xl font-extrabold text-[#054E1E]">
                       {listingPrice(selectedListing).toLocaleString('en-US')} RWF
                       {isRentListing(selectedListing) && (
                         <span className="text-sm font-medium text-brand-ink-soft">
@@ -810,52 +844,56 @@ export const ListingsTab = ({
                       )}
                     </div>
 
-                    {/* Blocker Contact Card */}
-                    <div className="p-4 rounded-xl bg-[#E7F2EA]/80 border border-[#024e1b]/35 space-y-1">
+                    {/* Broker Contact Card */}
+                    <div className="p-4 rounded-xl bg-[#E7F2EA]/80 border border-[#054E1E]/35 space-y-1">
                       <div className="text-xs font-bold text-brand-ink">
-                        🔓 Blocker (agent) contact
+                        🔓 Broker contact
                       </div>
                       <div className="text-lg font-extrabold text-brand-ink font-mono">
                         {selectedListing.blocker_phone ||
                           selectedListing.blockerPhone ||
-                          '+250 788 456 210'}
+                          'No phone on file'}
                       </div>
                       <div className="text-xs text-brand-ink-soft">
                         {`${selectedListing.blocker_first_name || ''} ${selectedListing.blocker_last_name || ''}`.trim() ||
                           blockerLabel(selectedListing)}{' '}
                         {selectedListing.blocker_verification_code
                           ? `· verified code ${selectedListing.blocker_verification_code}`
-                          : ''}{' '}
-                        ·{' '}
-                        <a
-                          href={`tel:${selectedListing.blocker_phone || '+250788456210'}`}
-                          className="underline font-semibold text-[#024e1b]"
-                        >
-                          Call
-                        </a>{' '}
-                        ·{' '}
-                        <a
-                          href={`https://wa.me/${String(
-                            selectedListing.blocker_phone || '250788456210'
-                          ).replace(/\D/g, '')}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="underline font-semibold text-[#024e1b]"
-                        >
-                          WhatsApp
-                        </a>
+                          : ''}
+                        {(selectedListing.blocker_phone || selectedListing.blockerPhone) && (
+                          <>
+                            {' · '}
+                            <a
+                              href={`tel:${selectedListing.blocker_phone || selectedListing.blockerPhone}`}
+                              className="underline font-semibold text-[#054E1E]"
+                            >
+                              Call
+                            </a>{' '}
+                            ·{' '}
+                            <a
+                              href={`https://wa.me/${String(
+                                selectedListing.blocker_phone || selectedListing.blockerPhone
+                              ).replace(/\D/g, '')}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="underline font-semibold text-[#054E1E]"
+                            >
+                              WhatsApp
+                            </a>
+                          </>
+                        )}
                       </div>
                     </div>
 
                     {/* Owner Contact Card */}
-                    <div className="p-4 rounded-xl bg-[#E7F2EA]/80 border border-[#024e1b]/35 space-y-1">
+                    <div className="p-4 rounded-xl bg-[#E7F2EA]/80 border border-[#054E1E]/35 space-y-1">
                       <div className="text-xs font-bold text-brand-ink">
                         🔓 Owner contact
                       </div>
                       <div className="text-lg font-extrabold text-brand-ink font-mono">
                         {selectedListing.owner_phone ||
                           selectedListing.ownerPhone ||
-                          'Not provided (Blocker only)'}
+                          'Not provided (Broker only)'}
                       </div>
                       <div className="text-xs text-brand-ink-soft">
                         {selectedListing.owner_name || 'Owner'} · verified by Guraaha
@@ -866,7 +904,7 @@ export const ListingsTab = ({
                               href={`tel:${
                                 selectedListing.owner_phone || selectedListing.ownerPhone
                               }`}
-                              className="underline font-semibold text-brand-green-dark"
+                              className="underline font-semibold text-[#054E1E]"
                             >
                               Call
                             </a>
@@ -877,7 +915,7 @@ export const ListingsTab = ({
                               ).replace(/\D/g, '')}`}
                               target="_blank"
                               rel="noreferrer"
-                              className="underline font-semibold text-brand-green-dark"
+                              className="underline font-semibold text-[#054E1E]"
                             >
                               WhatsApp
                             </a>
@@ -887,7 +925,7 @@ export const ListingsTab = ({
                     </div>
 
                     <div className="p-3 rounded-lg bg-brand-bg-soft border border-brand-line text-xs text-brand-ink-soft">
-                      Admin Inspection View: All photos, UPI title details, and private owner/blocker contacts are unlocked for verification.
+                      Admin Inspection View: All photos, UPI title details, and private owner/broker contacts are unlocked for verification.
                     </div>
                   </div>
                 </div>
@@ -1234,7 +1272,7 @@ export const ListingsTab = ({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="flex items-center gap-1.5 text-xs font-bold text-brand-ink mb-1">
-                      <BedDouble className="w-3.5 h-3.5 text-[#024e1b]" /> Bedrooms
+                      <BedDouble className="w-3.5 h-3.5 text-[#054E1E]" /> Bedrooms
                     </label>
                     <input
                       type="number"
@@ -1247,7 +1285,7 @@ export const ListingsTab = ({
                   </div>
                   <div>
                     <label className="flex items-center gap-1.5 text-xs font-bold text-brand-ink mb-1">
-                      <Bath className="w-3.5 h-3.5 text-[#024e1b]" /> Bathrooms
+                      <Bath className="w-3.5 h-3.5 text-[#054E1E]" /> Bathrooms
                     </label>
                     <input
                       type="number"
@@ -1260,7 +1298,7 @@ export const ListingsTab = ({
                   </div>
                   <div>
                     <label className="flex items-center gap-1.5 text-xs font-bold text-brand-ink mb-1">
-                      <Car className="w-3.5 h-3.5 text-[#024e1b]" /> Garages
+                      <Car className="w-3.5 h-3.5 text-[#054E1E]" /> Garages
                     </label>
                     <input
                       type="number"
@@ -1292,11 +1330,11 @@ export const ListingsTab = ({
                           }
                           className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer transition-colors ${
                             active
-                              ? 'bg-[#024e1b] text-white border-[#024e1b]'
-                              : 'bg-brand-bg-soft text-brand-ink border-brand-line hover:border-[#024e1b]'
+                              ? 'bg-[#054E1E] text-white border-[#054E1E]'
+                              : 'bg-brand-bg-soft text-brand-ink border-brand-line hover:border-[#054E1E]'
                           }`}
                         >
-                          {active && <Check className="w-3 h-3 text-[#ce993e]" />}
+                          {active && <Check className="w-3 h-3 text-[#CF9A3F]" />}
                           {tFeature ? tFeature(featSlug) : feat.name_en}
                         </button>
                       );
@@ -1377,7 +1415,7 @@ export const ListingsTab = ({
                       onChange={(e) =>
                         setEditForm({ ...editForm, isFeatured: e.target.checked })
                       }
-                      className="rounded border-brand-line accent-[#024e1b]"
+                      className="rounded border-brand-line accent-[#054E1E]"
                     />
                     <span>★ Feature on Homepage</span>
                   </label>
@@ -1389,7 +1427,7 @@ export const ListingsTab = ({
                       onChange={(e) =>
                         setEditForm({ ...editForm, isVip: e.target.checked })
                       }
-                      className="rounded border-brand-line accent-[#024e1b]"
+                      className="rounded border-brand-line accent-[#054E1E]"
                     />
                     <span>⭐ Mark as VIP Room Deal</span>
                   </label>
@@ -1483,22 +1521,22 @@ export const ListingsTab = ({
               <div className="p-4 rounded-xl border border-brand-line bg-brand-bg-soft/40 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
-                    <Film className="w-4 h-4 text-[#024e1b]" />
+                    <Film className="w-4 h-4 text-[#054E1E]" />
                     <h4 className="text-xs font-extrabold text-brand-ink">
-                      Video Tour (YouTube URL or MP4/WebM upload)
+                      Video Tour (YouTube URL or MP4/WebM/MOV upload max 100 MB)
                     </h4>
                   </div>
                   <div className="flex items-center gap-2">
-                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] bg-[#024e1b] text-white text-xs font-bold cursor-pointer hover:bg-[#013b14] transition-colors">
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] bg-[#054E1E] text-white text-xs font-bold cursor-pointer hover:bg-[#033715] transition-colors">
                       {uploadingVideo ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       ) : (
                         <Upload className="w-3.5 h-3.5" />
                       )}
-                      <span>{uploadingVideo ? 'Uploading...' : 'Upload MP4/WebM'}</span>
+                      <span>{uploadingVideo ? 'Uploading...' : 'Upload Video (<= 100 MB)'}</span>
                       <input
                         type="file"
-                        accept="video/mp4,video/webm"
+                        accept="video/mp4,video/webm,video/quicktime"
                         disabled={uploadingVideo}
                         onChange={handleUploadEditVideo}
                         className="hidden"
@@ -1527,7 +1565,7 @@ export const ListingsTab = ({
               {/* Map Location Picker */}
               <div className="p-4 rounded-xl border border-brand-line bg-brand-bg-soft/40 space-y-2.5">
                 <div className="flex items-center gap-1.5">
-                  <MapPin className="w-4 h-4 text-[#024e1b]" />
+                  <MapPin className="w-4 h-4 text-[#054E1E]" />
                   <h4 className="text-xs font-extrabold text-brand-ink">
                     Property Location Map Pin (optional)
                   </h4>
@@ -1562,7 +1600,7 @@ export const ListingsTab = ({
                       Add new photos or remove outdated ones.
                     </p>
                   </div>
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] bg-[#024e1b] text-white text-xs font-bold cursor-pointer hover:bg-[#013b14] transition-colors">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] bg-[#054E1E] text-white text-xs font-bold cursor-pointer hover:bg-[#033715] transition-colors">
                     {uploadingPhoto ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (

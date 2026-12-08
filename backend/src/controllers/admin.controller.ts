@@ -39,7 +39,7 @@ export class AdminController {
             return res.status(200).json(result);
         } catch (error) {
             return res.status(500).json({
-                message: error instanceof Error ? error.message : "Failed to retrieve blockers",
+                message: error instanceof Error ? error.message : "Failed to retrieve brokers",
             });
         }
     };
@@ -55,7 +55,7 @@ export class AdminController {
             return res.status(200).json({ ...result, data: history });
         } catch (error) {
             return res.status(500).json({
-                message: error instanceof Error ? error.message : "Failed to retrieve blocker history",
+                message: error instanceof Error ? error.message : "Failed to retrieve broker history",
             });
         }
     };
@@ -94,11 +94,12 @@ export class AdminController {
 
     getSubscriptions = async (req: Request, res: Response) => {
         try {
-            const { page, limit, status } = req.query;
+            const { page, limit, status, type } = req.query;
             const result = await this.adminService.getSubscriptions({
                 page: page ? Number(page) : 1,
                 limit: limit ? Number(limit) : 100,
                 status: typeof status === "string" ? status : undefined,
+                type: typeof type === "string" ? type : undefined,
             });
             return res.status(200).json(result);
         } catch (error) {
@@ -307,7 +308,18 @@ export class AdminController {
     sendVipAlert = async (req: Request, res: Response) => {
         try {
             const listingId = String(req.params.id);
-            const { rows } = await db.query(`SELECT * FROM listings WHERE id = $1`, [listingId]);
+            const { rows } = await db.query(
+                `
+                SELECT l.*, loc_dis.name AS district_name
+                FROM listings l
+                LEFT JOIN locations loc_vil ON loc_vil.id = l.village_id
+                LEFT JOIN locations loc_cel ON loc_cel.id = loc_vil.parent_id
+                LEFT JOIN locations loc_sec ON loc_sec.id = loc_cel.parent_id
+                LEFT JOIN locations loc_dis ON loc_dis.id = loc_sec.parent_id
+                WHERE l.id = $1
+                `,
+                [listingId]
+            );
             const listing = rows[0];
             if (!listing) {
                 return res.status(404).json({ message: "Listing not found" });
@@ -316,6 +328,7 @@ export class AdminController {
             const result = await this.notificationService.fanOutVipDealAlert({
                 listingId: listing.id,
                 title,
+                district: listing.district_name || undefined,
                 discountPercent: listing.vip_discount_percent ? Number(listing.vip_discount_percent) : undefined,
                 priceRwf: Number(listing.price_rwf),
                 daysLeft: listing.vip_early_access_days || 7,
@@ -323,7 +336,7 @@ export class AdminController {
             await db
                 .query(`INSERT INTO audit_logs (actor_id, action) VALUES ($1, $2)`, [
                     req.user?.id ?? null,
-                    `Deal alert for "${title}" sent to active VIP subscribers`,
+                    `Deal alert for "${title}" dispatched (recipients: ${result.recipientCount}, emails: ${result.emailsSent})`,
                 ])
                 .catch(() => {});
             return res.status(200).json({ message: "VIP deal alert dispatched", data: result });

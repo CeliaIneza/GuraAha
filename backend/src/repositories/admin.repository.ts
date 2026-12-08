@@ -6,6 +6,7 @@ export interface PaginationParams {
   page?: number;
   limit?: number;
   status?: string;
+  type?: string;
 }
 
 export interface PaginatedResult<T> {
@@ -280,8 +281,20 @@ export class AdminRepository {
     const values: unknown[] = [];
 
     if (params.status && params.status !== "ALL") {
-      values.push(params.status.toUpperCase());
-      conditions.push(`s.status = $${values.length}`);
+      const st = params.status.toUpperCase();
+      if (st === "ACTIVE") {
+        conditions.push(`(s.status = 'ACTIVE' AND s.expires_at > NOW())`);
+      } else if (st === "INACTIVE" || st === "EXPIRED") {
+        conditions.push(`(s.status <> 'ACTIVE' OR s.expires_at <= NOW())`);
+      } else {
+        values.push(st);
+        conditions.push(`s.status = $${values.length}`);
+      }
+    }
+
+    if (params.type && params.type !== "ALL") {
+      values.push(params.type.toUpperCase());
+      conditions.push(`UPPER(COALESCE(s.subscription_type, 'BLOCKER_PRO')) = $${values.length}`);
     }
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";

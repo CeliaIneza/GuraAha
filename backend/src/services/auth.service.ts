@@ -4,6 +4,11 @@ import { TokenService } from './token.service';
 import { RegisterInput, LoginInput } from '../validators/auth.validator';
 import { toAuthUserView } from '../utils/jwt.util';
 import { db } from '../config/database';
+import {
+    isValidInternationalPhone,
+    isValidStrictEmail,
+    normalizeInternationalPhone,
+} from '../utils/validators';
 
 const PASSWORD_SALT_ROUNDS = 12;
 
@@ -14,13 +19,21 @@ export class AuthService {
     ) {}
 
     async register(input: RegisterInput) {
-        const existingByPhone = await this.userRepository.findByPhone(input.phone);
+        const normalizedPhone = normalizeInternationalPhone(input.phone);
+        if (!isValidInternationalPhone(normalizedPhone)) {
+            throw new Error('Please enter a valid phone number with country code (e.g. +250 788 123 456 or +1 415 555 0199)');
+        }
+
+        const existingByPhone = await this.userRepository.findByPhone(normalizedPhone);
         if(existingByPhone) {
             throw new Error('Phone number is already registered');
         }
 
         const cleanEmail = input.email ? input.email.trim().toLowerCase() : undefined;
         if(cleanEmail) {
+            if (!isValidStrictEmail(cleanEmail)) {
+                throw new Error('Please enter a valid email address (e.g. name@example.com)');
+            }
             const existingByEmail = await this.userRepository.findByEmail(cleanEmail);
             if(existingByEmail) {
                 throw new Error('Email is already registered');
@@ -44,7 +57,7 @@ export class AuthService {
 
         const created = await this.userRepository.create({
             roleId: userRoleId,
-            phone: input.phone.trim(),
+            phone: normalizedPhone,
             email: cleanEmail,
             username: cleanUsername,
             passwordHash,
@@ -81,7 +94,7 @@ export class AuthService {
             throw new Error('Your account is suspended. Please contact Guraaha support.');
         }
 
-        // Prototype blocker status checks when logging in with a blocker username or blocker account
+        // Prototype broker status checks when logging in with a broker username or broker account
         if (user.blocker_status === 'SUSPENDED') {
             throw new Error('Your account is suspended. Please contact Guraaha support.');
         }
@@ -110,7 +123,7 @@ export class AuthService {
             await db
                 .query(`INSERT INTO audit_logs (actor_id, action) VALUES ($1, $2)`, [
                     user.id,
-                    `🔑 ${user.role === 'ADMIN' ? 'Admin' : 'Blocker'} ${user.first_name} ${user.last_name} logged in`,
+                    `🔑 ${user.role === 'ADMIN' ? 'Admin' : 'Broker'} ${user.first_name} ${user.last_name} logged in`,
                 ])
                 .catch(() => {});
         }
@@ -147,11 +160,34 @@ export class AuthService {
             lastName = parts.slice(1).join(' ') || '';
         }
 
+        let cleanPhone = input.phone?.trim();
+        if (cleanPhone) {
+            cleanPhone = normalizeInternationalPhone(cleanPhone);
+            if (!isValidInternationalPhone(cleanPhone)) {
+                throw new Error('Please enter a valid phone number with country code (e.g. +250 788 123 456 or +1 415 555 0199)');
+            }
+            const existingByPhone = await this.userRepository.findByPhone(cleanPhone);
+            if (existingByPhone && existingByPhone.id !== userId) {
+                throw new Error('Phone number is already used by another account');
+            }
+        }
+
+        const cleanEmail = input.email !== undefined ? input.email.trim().toLowerCase() : undefined;
+        if (cleanEmail) {
+            if (!isValidStrictEmail(cleanEmail)) {
+                throw new Error('Please enter a valid email address (e.g. name@example.com)');
+            }
+            const existingByEmail = await this.userRepository.findByEmail(cleanEmail);
+            if (existingByEmail && existingByEmail.id !== userId) {
+                throw new Error('Email is already used by another account');
+            }
+        }
+
         const updated = await this.userRepository.updateProfile(userId, {
             firstName,
             lastName,
-            phone: input.phone?.trim(),
-            email: input.email,
+            phone: cleanPhone,
+            email: cleanEmail === '' ? undefined : cleanEmail,
             username: input.username,
             areaText: input.areaText,
         });

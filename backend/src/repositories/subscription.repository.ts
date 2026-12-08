@@ -141,6 +141,28 @@ export class SubscriptionRepository {
     return result.rows;
   }
 
+  async findActiveSubscribersWithUsers(subscriptionType: string, executor: QueryExecutor = db) {
+    const result = await executor.query(
+      `
+      SELECT
+        s.id AS subscription_id,
+        s.user_id,
+        s.alert_districts,
+        COALESCE(s.subscriber_name, NULLIF(CONCAT_WS(' ', u.first_name, u.last_name), '')) AS display_name,
+        COALESCE(NULLIF(TRIM(s.subscriber_phone), ''), u.phone) AS phone,
+        u.email
+      FROM subscriptions s
+      LEFT JOIN users u ON u.id = s.user_id
+      WHERE s.subscription_type = $1
+        AND s.status = 'ACTIVE'
+        AND s.starts_at <= NOW()
+        AND s.expires_at > NOW()
+      `,
+      [subscriptionType]
+    );
+    return result.rows;
+  }
+
   async cancel(id: string, userId: string, executor: QueryExecutor = db) {
     const result = await executor.query(
       `

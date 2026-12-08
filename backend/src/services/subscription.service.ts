@@ -49,10 +49,10 @@ export class SubscriptionService {
     if (subscriptionType === 'BLOCKER_PRO') {
       const blockerProfile = await this.blockerRepository.findByUserId(userId);
       if (!blockerProfile) {
-        throw new Error('No blocker profile found for this user. Only blockers can purchase Blocker Pro.');
+        throw new Error('No broker profile found for this user. Only brokers can purchase Broker Pro.');
       }
       if (blockerProfile.status !== 'APPROVED') {
-        throw new Error('Only approved blockers can purchase a Blocker Pro subscription.');
+        throw new Error('Only approved brokers can purchase a Broker Pro subscription.');
       }
       blockerId = blockerProfile.id;
     }

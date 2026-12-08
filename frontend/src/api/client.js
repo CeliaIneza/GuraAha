@@ -126,11 +126,18 @@ export async function api(path, options = {}) {
     throw new Error('Please log in to continue');
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    method,
-    headers,
-    body: form ? body : body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers,
+      body: form ? body : body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new Error(
+      'Network connection interrupted while reaching the server. Please check your internet connection and try again.'
+    );
+  }
 
   if (res.status === 401 && retry && safeStorage.getItem(REFRESH_KEY)) {
     await refreshSession();
@@ -139,11 +146,98 @@ export async function api(path, options = {}) {
 
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const error = new Error(json.message || 'Request failed');
+    const error = new Error(
+      res.status === 413
+        ? 'Uploaded file exceeds the server size limit. Please use a smaller file or YouTube link.'
+        : json.message || 'Request failed'
+    );
     error.status = res.status;
     error.details = json.errors;
     throw error;
   }
 
   return json;
+}
+
+export async function uploadFormWithProgress(
+  path,
+  formData,
+  { method = 'POST', onProgress, timeoutMs = 180000, retry = true } = {}
+) {
+  const token = getAccessToken();
+  if (!token) {
+    throw new Error('Please log in to continue');
+  }
+  touchActivity();
+
+  const attempt = () =>
+    new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open(method, `${API_BASE}${path}`, true);
+      xhr.timeout = timeoutMs;
+      xhr.setRequestHeader('Accept', 'application/json');
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+
+      if (xhr.upload && typeof onProgress === 'function') {
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable && ev.total > 0) {
+            onProgress(Math.min(100, Math.round((ev.loaded / ev.total) * 100)));
+          }
+        };
+      }
+
+      xhr.onload = () => {
+        let json = {};
+        try {
+          json = xhr.responseText ? JSON.parse(xhr.responseText) : {};
+        } catch {
+          json = {};
+        }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(json);
+          return;
+        }
+        const message =
+          xhr.status === 413
+            ? 'The file is larger than the server upload limit. Please try a smaller file or add a YouTube video link instead.'
+            : json.message || `Upload failed (HTTP ${xhr.status})`;
+        const err = new Error(message);
+        err.status = xhr.status;
+        err.details = json.errors;
+        reject(err);
+      };
+
+      xhr.onerror = () => {
+        const err = new Error(
+          'Network connection dropped during upload. Check your internet signal and try again.'
+        );
+        err.status = 0;
+        reject(err);
+      };
+
+      xhr.ontimeout = () => {
+        const err = new Error(
+          'Upload timed out due to a slow connection. Try fewer large files at once or use a YouTube video link.'
+        );
+        err.status = 408;
+        reject(err);
+      };
+
+      xhr.send(formData);
+    });
+
+  try {
+    return await attempt();
+  } catch (err) {
+    if (err?.status === 401 && retry && safeStorage.getItem(REFRESH_KEY)) {
+      await refreshSession();
+      return uploadFormWithProgress(path, formData, {
+        method,
+        onProgress,
+        timeoutMs,
+        retry: false,
+      });
+    }
+    throw err;
+  }
 }

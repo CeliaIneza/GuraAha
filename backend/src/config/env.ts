@@ -36,6 +36,18 @@ const envSchema = z.object({
     DEFAULT_FROM_EMAIL: z.string().optional().default('Guraaha <noreply@guraaha.com>'),
 
     FRONTEND_URL: z.string().optional().default('https://guraaha.com'),
+
+    // Optional automated WhatsApp dispatch settings
+    WHATSAPP_PROVIDER: z.enum(['none', 'meta', 'twilio', 'webhook']).optional().default('none'),
+    WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
+    WHATSAPP_ACCESS_TOKEN: z.string().optional(),
+    WHATSAPP_TEMPLATE_NAME: z.string().optional(),
+    WHATSAPP_TEMPLATE_LANG: z.string().optional().default('en'),
+    WHATSAPP_WEBHOOK_URL: z.string().url().optional().or(z.literal('')),
+    WHATSAPP_WEBHOOK_TOKEN: z.string().optional(),
+    TWILIO_ACCOUNT_SID: z.string().optional(),
+    TWILIO_AUTH_TOKEN: z.string().optional(),
+    TWILIO_WHATSAPP_FROM: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

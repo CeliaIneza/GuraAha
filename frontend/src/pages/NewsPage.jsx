@@ -6,6 +6,11 @@ import { newsApi } from '../api/news';
 import { notificationsApi } from '../api/notifications';
 import { initialNews } from '../data/translations';
 import { mediaUrl } from '../utils/listing';
+import {
+  isValidInternationalPhone,
+  isValidStrictEmail,
+  normalizeInternationalPhone,
+} from '../utils/validators';
 import { Bell, CheckCheck, Newspaper, Sparkles } from 'lucide-react';
 
 const DISTRICTS = ['Gasabo', 'Kicukiro', 'Nyarugenge', 'Bugesera', 'Musanze', 'Rubavu', 'Huye'];
@@ -26,10 +31,12 @@ export const NewsPage = () => {
   const [alertName, setAlertName] = useState('');
   const [alertPhone, setAlertPhone] = useState('');
   const [alertEmail, setAlertEmail] = useState('');
-  const [alertChannel, setAlertChannel] = useState('whatsapp');
+  // TODO (future): Uncomment when WhatsApp channel option is re-enabled
+  // const [alertChannel, setAlertChannel] = useState('email');
   const [alertDistricts, setAlertDistricts] = useState(['Gasabo', 'Bugesera']);
   const [submittingAlert, setSubmittingAlert] = useState(false);
   const [alertMessage, setAlertMessage] = useState('');
+  const [alertError, setAlertError] = useState('');
 
   useEffect(() => {
     newsApi
@@ -101,33 +108,55 @@ export const NewsPage = () => {
 
   const handleSubscribeAlert = async (e) => {
     e.preventDefault();
-    if (!alertName.trim() || (!alertPhone.trim() && !alertEmail.trim())) {
-      setAlertMessage('Please enter your name and your WhatsApp number or Email address.');
+    setAlertError('');
+    setAlertMessage('');
+
+    const name = alertName.trim();
+    const rawPhone = alertPhone.trim();
+    const rawEmail = alertEmail.trim().toLowerCase();
+
+    if (!name || name.length < 2) {
+      setAlertError('Please enter your name.');
       return;
     }
+
+    // TODO (future): Uncomment WhatsApp-only channel branch when WhatsApp alerts are enabled
+    // if (alertChannel === 'whatsapp') { ... }
+    if (!rawEmail) {
+      setAlertError('Please enter your email address.');
+      return;
+    }
+    if (!isValidStrictEmail(rawEmail)) {
+      setAlertError('Enter a valid email address with a domain (e.g. you@example.com).');
+      return;
+    }
+    if (rawPhone && !isValidInternationalPhone(rawPhone)) {
+      setAlertError('Enter a valid international phone number or leave phone blank.');
+      return;
+    }
+
+    const normalizedPhone = rawPhone ? normalizeInternationalPhone(rawPhone) : undefined;
     setSubmittingAlert(true);
-    setAlertMessage('');
     try {
       await newsApi.subscribeAlerts({
-        name: alertName.trim(),
-        phone: alertPhone.trim(),
-        email: alertEmail.trim(),
-        channel: alertChannel,
-        districts: alertDistricts,
+        name,
+        phone: normalizedPhone,
+        email: rawEmail,
+        channel: 'EMAIL',
+        topics: ['Land & plots', 'Auctions', 'Market updates', 'VIP deals'],
+        districts: alertDistricts.length > 0 ? alertDistricts : ['All of Rwanda'],
       });
       setAlertMessage(
-        `✅ Subscribed! ${alertName.trim()}, you will receive Guraaha alerts via ${
-          alertChannel === 'whatsapp' ? 'WhatsApp' : 'Email'
-        } for: ${alertDistricts.join(', ') || 'All Rwanda'}.`
+        `✅ Subscribed! ${name}, you will receive Guraaha Email & In-App alerts for: ${
+          alertDistricts.join(', ') || 'All Rwanda'
+        }.`
       );
       setAlertName('');
       setAlertPhone('');
       setAlertEmail('');
-    } catch {
-      setAlertMessage(
-        `✅ Subscribed! ${alertName.trim()}, you will receive Guraaha alerts via ${
-          alertChannel === 'whatsapp' ? 'WhatsApp' : 'Email'
-        } for: ${alertDistricts.join(', ') || 'All Rwanda'}.`
+    } catch (err) {
+      setAlertError(
+        err?.message || 'Could not save your alert subscription. Please verify your details and try again.'
       );
     } finally {
       setSubmittingAlert(false);
@@ -213,7 +242,7 @@ export const NewsPage = () => {
     return (
       <div className="max-w-3xl mx-auto px-4 sm:px-8 py-10 min-h-screen">
         <div>
-          <span className="inline-block px-3 py-1 rounded-full bg-[#E7F2EA] text-[#024e1b] text-xs font-bold">
+          <span className="inline-block px-3 py-1 rounded-full bg-[#E7F2EA] text-[#054E1E] text-xs font-bold">
             {topicLabel}
           </span>
 
@@ -259,8 +288,8 @@ export const NewsPage = () => {
             })}
           </div>
 
-          <div className="mt-8 p-4 rounded-[12px] bg-[#E7F2EA]/70 border-l-4 border-[#024e1b] text-xs sm:text-sm text-brand-ink-soft leading-relaxed">
-            Articles are written by the Guraaha team or pulled from partner feeds (district announcements, Rwanda Land Authority, auction calendars) and published from the admin panel in RW / EN / FR. Each update can be pushed as a WhatsApp, Email, or in-app notification to matching districts and topics.
+          <div className="mt-8 p-4 rounded-[12px] bg-[#E7F2EA]/70 border-l-4 border-[#054E1E] text-xs sm:text-sm text-brand-ink-soft leading-relaxed">
+            Articles are written by the Guraaha team or pulled from partner feeds (district announcements, Rwanda Land Authority, auction calendars) and published from the admin panel in RW / EN / FR. Each update can be pushed as an Email or in-app notification to matching districts and topics.
           </div>
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -274,7 +303,7 @@ export const NewsPage = () => {
             <button
               type="button"
               onClick={() => navigate('/browse')}
-              className="px-5 py-2.5 rounded-[9px] bg-[#024e1b] hover:bg-[#013b14] text-white font-semibold text-sm cursor-pointer transition-colors"
+              className="px-5 py-2.5 rounded-[9px] bg-[#054E1E] hover:bg-[#033715] text-white font-semibold text-sm cursor-pointer transition-colors"
             >
               {t('browse_related') || 'Browse related listings'}
             </button>
@@ -292,8 +321,8 @@ export const NewsPage = () => {
       {/* Header + Unified Updates Navigation Tabs */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-brand-line pb-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E7F2EA] text-[#024e1b] text-xs font-bold">
-            <Sparkles className="w-3.5 h-3.5 text-[#b6822b]" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E7F2EA] text-[#054E1E] text-xs font-bold">
+            <Sparkles className="w-3.5 h-3.5 text-[#CF9A3F]" />
             <span>{t('nav_updates') || 'Updates'}</span>
           </span>
           <h2 className="text-2xl sm:text-3xl font-bold text-brand-ink mt-2">
@@ -311,7 +340,7 @@ export const NewsPage = () => {
             onClick={() => setActiveSection('all')}
             className={`px-3.5 py-2 rounded-[9px] text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
               activeSection === 'all'
-                ? 'bg-[#024e1b] text-white'
+                ? 'bg-[#054E1E] text-white'
                 : 'text-brand-ink-soft hover:text-brand-ink'
             }`}
           >
@@ -322,7 +351,7 @@ export const NewsPage = () => {
             onClick={() => setActiveSection('notifications')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[9px] text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
               activeSection === 'notifications'
-                ? 'bg-[#024e1b] text-white'
+                ? 'bg-[#054E1E] text-white'
                 : 'text-brand-ink-soft hover:text-brand-ink'
             }`}
           >
@@ -332,8 +361,8 @@ export const NewsPage = () => {
               <span
                 className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
                   activeSection === 'notifications'
-                    ? 'bg-[#ce993e] text-[#022d10]'
-                    : 'bg-[#ce993e]/25 text-[#855a14]'
+                    ? 'bg-[#CF9A3F] text-[#033715]'
+                    : 'bg-[#CF9A3F]/25 text-[#8c631c]'
                 }`}
               >
                 {unreadCount > 0 ? unreadCount : notifications.length}
@@ -345,7 +374,7 @@ export const NewsPage = () => {
             onClick={() => setActiveSection('articles')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[9px] text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
               activeSection === 'articles'
-                ? 'bg-[#024e1b] text-white'
+                ? 'bg-[#054E1E] text-white'
                 : 'text-brand-ink-soft hover:text-brand-ink'
             }`}
           >
@@ -360,14 +389,14 @@ export const NewsPage = () => {
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-lg sm:text-xl font-bold text-brand-ink flex items-center gap-2">
-              <Bell className="w-5 h-5 text-[#024e1b]" />
+              <Bell className="w-5 h-5 text-[#054E1E]" />
               <span>{t('updates_tab_notifications') || 'Notifications'}</span>
             </h3>
             {user && unreadCount > 0 && (
               <button
                 type="button"
                 onClick={handleMarkAllRead}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-[#024e1b]/30 text-xs font-bold text-[#024e1b] hover:bg-[#E7F2EA] cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-[#054E1E]/30 text-xs font-bold text-[#054E1E] hover:bg-[#E7F2EA] cursor-pointer transition-colors"
               >
                 <CheckCheck className="w-3.5 h-3.5" />
                 <span>{t('notif_mark_read') || 'Mark all read'}</span>
@@ -390,11 +419,11 @@ export const NewsPage = () => {
                     onClick={() => handleNotificationClick(n)}
                     className={`rounded-[12px] border p-4 transition-all flex items-start gap-3 ${
                       isUnread
-                        ? 'bg-[#F4F9F5] border-[#024e1b]/40 shadow-2xs'
+                        ? 'bg-[#F4F9F5] border-[#054E1E]/40 shadow-2xs'
                         : 'bg-white border-brand-line'
-                    } ${clickable ? 'cursor-pointer hover:border-[#024e1b]' : ''}`}
+                    } ${clickable ? 'cursor-pointer hover:border-[#054E1E]' : ''}`}
                   >
-                    <div className="w-9 h-9 rounded-full bg-[#ce993e]/20 text-[#855a14] flex items-center justify-center shrink-0 text-sm font-bold">
+                    <div className="w-9 h-9 rounded-full bg-[#CF9A3F]/20 text-[#8c631c] flex items-center justify-center shrink-0 text-sm font-bold">
                       {n.icon || '🔔'}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -403,7 +432,7 @@ export const NewsPage = () => {
                           {n.title}
                         </h4>
                         {isUnread && (
-                          <span className="w-2 h-2 rounded-full bg-[#024e1b] shrink-0 mt-1.5" />
+                          <span className="w-2 h-2 rounded-full bg-[#054E1E] shrink-0 mt-1.5" />
                         )}
                       </div>
                       {n.summary && (
@@ -430,7 +459,7 @@ export const NewsPage = () => {
         <section className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-lg sm:text-xl font-bold text-brand-ink flex items-center gap-2">
-              <Newspaper className="w-5 h-5 text-[#024e1b]" />
+              <Newspaper className="w-5 h-5 text-[#054E1E]" />
               <span>{t('updates_tab_news') || 'Articles & News'}</span>
             </h3>
 
@@ -443,7 +472,7 @@ export const NewsPage = () => {
                   onClick={() => setSelectedTopic(top)}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors ${
                     selectedTopic === top
-                      ? 'bg-[#024e1b] text-white'
+                      ? 'bg-[#054E1E] text-white'
                       : 'bg-white border border-brand-line text-brand-ink-soft hover:text-brand-ink'
                   }`}
                 >
@@ -458,14 +487,14 @@ export const NewsPage = () => {
               <div
                 key={article.id}
                 onClick={() => navigate(`/updates/${article.id}`)}
-                className="bg-white border border-brand-line rounded-[14px] overflow-hidden cursor-pointer hover:border-[#024e1b] hover:shadow-md transition-all flex flex-col justify-between group"
+                className="bg-white border border-brand-line rounded-[14px] overflow-hidden cursor-pointer hover:border-[#054E1E] hover:shadow-md transition-all flex flex-col justify-between group"
               >
                 <div>
                   <div
                     className="h-48 w-full bg-cover bg-center relative bg-brand-bg-soft"
                     style={{ backgroundImage: `url('${getCover(article)}')` }}
                   >
-                    <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 text-[#024e1b] text-xs font-bold shadow-xs">
+                    <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 text-[#054E1E] text-xs font-bold shadow-xs">
                       {article.topic || article.tag || article.category || 'Market'}
                     </span>
                   </div>
@@ -474,7 +503,7 @@ export const NewsPage = () => {
                       {formatDate(article)} · {article.read_time || '3 min'}{' '}
                       {t('read_suffix') || 'read'}
                     </div>
-                    <h3 className="font-bold text-base sm:text-lg text-brand-ink leading-snug group-hover:text-[#024e1b] transition-colors">
+                    <h3 className="font-bold text-base sm:text-lg text-brand-ink leading-snug group-hover:text-[#054E1E] transition-colors">
                       {getTitle(article)}
                     </h3>
                     <p className="text-xs sm:text-sm text-brand-ink-soft mt-2 line-clamp-3 leading-relaxed">
@@ -482,7 +511,7 @@ export const NewsPage = () => {
                     </p>
                   </div>
                 </div>
-                <div className="px-5 pb-4 text-xs font-bold text-[#024e1b]">
+                <div className="px-5 pb-4 text-xs font-bold text-[#054E1E]">
                   {t('news_read_full')} →
                 </div>
               </div>
@@ -492,54 +521,63 @@ export const NewsPage = () => {
       )}
 
       {/* Free Real-Estate Alert Subscription Box */}
-      <div className="bg-gradient-to-br from-[#E7F2EA] to-white border border-[#024e1b]/20 rounded-[16px] p-6 sm:p-7">
+      <div className="bg-gradient-to-br from-[#E7F2EA] to-white border border-[#054E1E]/20 rounded-[16px] p-6 sm:p-7">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-5">
-            <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#024e1b] text-[#f3dfa2] text-xs font-bold">
+            <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#054E1E] text-[#f3dfa2] text-xs font-bold">
               🔔 {t('news_alert_badge')}
             </span>
             <h3 className="text-lg sm:text-xl font-bold text-brand-ink mt-2">
               {t('alerts_title') || '🔔 Get alerts for what matters to you'}
             </h3>
             <p className="text-xs sm:text-sm text-brand-ink-soft mt-1.5 leading-relaxed">
-              Choose your districts and preferred notification channel (<strong>WhatsApp</strong> or <strong>Email</strong>). We&apos;ll notify you when a matching article, new listing, price drop or auction (Cyamunara) is published.
+              Choose your districts and receive instant <strong>Email</strong> and in-app alerts when a matching article, new listing, price drop or auction (Cyamunara) is published.
             </p>
           </div>
 
-          <form onSubmit={handleSubscribeAlert} className="lg:col-span-7 space-y-3">
+          <form onSubmit={handleSubscribeAlert} noValidate className="lg:col-span-7 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
                 <label className="block text-xs font-semibold text-brand-ink mb-1">
-                  {t('news_your_name')}
+                  {t('news_your_name')} <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
                   value={alertName}
-                  onChange={(e) => setAlertName(e.target.value)}
+                  onChange={(e) => {
+                    setAlertName(e.target.value);
+                    setAlertError('');
+                  }}
                   placeholder="e.g. Alice Uwera"
                   className="w-full h-10 px-3 rounded-[9px] border border-brand-line bg-white text-sm"
                 />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-brand-ink mb-1">
-                  WhatsApp Number
+                  Phone Number (Optional)
                 </label>
                 <input
-                  type="text"
+                  type="tel"
                   value={alertPhone}
-                  onChange={(e) => setAlertPhone(e.target.value)}
-                  placeholder="+250 78..."
+                  onChange={(e) => {
+                    setAlertPhone(e.target.value);
+                    setAlertError('');
+                  }}
+                  placeholder="+250 788... / +1 415..."
                   className="w-full h-10 px-3 rounded-[9px] border border-brand-line bg-white text-sm"
                 />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-brand-ink mb-1">
-                  Email Address
+                  Email Address <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="email"
                   value={alertEmail}
-                  onChange={(e) => setAlertEmail(e.target.value)}
+                  onChange={(e) => {
+                    setAlertEmail(e.target.value);
+                    setAlertError('');
+                  }}
                   placeholder="you@email.com"
                   className="w-full h-10 px-3 rounded-[9px] border border-brand-line bg-white text-sm"
                 />
@@ -558,7 +596,7 @@ export const NewsPage = () => {
                         type="checkbox"
                         checked={alertDistricts.includes(dist)}
                         onChange={() => toggleDistrict(dist)}
-                        className="accent-[#024e1b]"
+                        className="accent-[#054E1E]"
                       />
                       <span>{dist}</span>
                     </label>
@@ -571,32 +609,36 @@ export const NewsPage = () => {
                   Channel
                 </label>
                 <div className="flex items-center gap-3 text-xs font-semibold text-brand-ink">
+                  {/* TODO (future): Uncomment WhatsApp radio when WhatsApp alerts are implemented
                   <label className="inline-flex items-center gap-1.5 cursor-pointer">
                     <input
                       type="radio"
                       name="alertChannel"
                       checked={alertChannel === 'whatsapp'}
-                      onChange={() => setAlertChannel('whatsapp')}
-                      className="accent-[#024e1b]"
+                      onChange={() => {
+                        setAlertChannel('whatsapp');
+                        setAlertError('');
+                      }}
+                      className="accent-[#054E1E]"
                     />
                     <span>WhatsApp</span>
                   </label>
-                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="alertChannel"
-                      checked={alertChannel === 'email'}
-                      onChange={() => setAlertChannel('email')}
-                      className="accent-[#024e1b]"
-                    />
-                    <span>Email</span>
-                  </label>
+                  */}
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#054E1E]/30 text-[#054E1E]">
+                    Email &amp; In-App
+                  </span>
                 </div>
               </div>
             </div>
 
+            {alertError && (
+              <div className="p-2.5 rounded-[9px] bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+                {alertError}
+              </div>
+            )}
+
             {alertMessage && (
-              <div className="p-2.5 rounded-[9px] bg-white border border-[#024e1b]/35 text-xs font-semibold text-[#024e1b]">
+              <div className="p-2.5 rounded-[9px] bg-white border border-[#054E1E]/35 text-xs font-semibold text-[#054E1E]">
                 {alertMessage}
               </div>
             )}
@@ -604,9 +646,9 @@ export const NewsPage = () => {
             <button
               type="submit"
               disabled={submittingAlert}
-              className="w-full h-10 rounded-[9px] bg-[#024e1b] hover:bg-[#013b14] text-white font-semibold text-sm cursor-pointer transition-colors"
+              className="w-full h-10 rounded-[9px] bg-[#054E1E] hover:bg-[#033715] text-white font-semibold text-sm cursor-pointer transition-colors disabled:opacity-60"
             >
-              🔔 {t('news_subscribe_btn')}
+              {submittingAlert ? 'Saving subscription…' : `🔔 ${t('news_subscribe_btn')}`}
             </button>
           </form>
         </div>

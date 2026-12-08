@@ -7,14 +7,14 @@
 
 
 :root {
-  /* Core brand colors (#024e1b green + #ce993e gold) */
-  --green: #024e1b;
-  --green-dark: #013813;
+  /* Core brand colors (#054E1E Deep Forest Green + #CF9A3F Warm Ochre Gold) */
+  --green: #054e1e;
+  --green-dark: #033715;
   --ink: #072110;
   --ink-soft: #43584C;
-  --earth: #ce993e;
-  --gold: #ce993e;
-  --gold-dark: #b07f2b;
+  --earth: #cf9a3f;
+  --gold: #cf9a3f;
+  --gold-dark: #b3802c;
   --gold-light: #FBF4E4;
 
   /* Backgrounds and borders */
@@ -24,7 +24,7 @@
   --dashboard-bg: #F9FBF9;
 
   /* Supporting brand colors */
-  --green-gradient-start: #013311;
+  --green-gradient-start: #033715;
   --green-light: #0d722e;
   --green-pale: #E7F2EA;
   --green-border: #C7DDD0;
@@ -35,20 +35,20 @@
   --red: #B91C1C;
   --red-bg: #FEE2E2;
   --success-bg: #E7F2EA;
-  --success-text: #024e1b;
+  --success-text: #054e1e;
 
   /* Land and house indicators */
   --earth-bg: #FAF0DA;
   --earth-dark: #a67725;
 
   /* Sidebar */
-  --sidebar-bg: #022d10;
+  --sidebar-bg: #033715;
   --sidebar-text: #D7E7DC;
   --sidebar-muted: #93B59E;
   --sidebar-border-color: #0b471f;
 
   /* Overlays */
-  --overlay-bg: rgba(2, 30, 11, 0.6);
+  --overlay-bg: rgba(5, 78, 30, 0.5);
 
   /* Typography and shape */
   --font-brand: 'Poppins', 'Segoe UI', Arial, sans-serif;
@@ -65,41 +65,41 @@
   --popover: 0 0% 100%;
   --popover-foreground: 140 65% 8%;
 
-  --primary: 140 95% 15%;
+  --primary: 141 88% 16%;
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 38 59% 53%;
+  --secondary: 38 60% 53%;
   --secondary-foreground: 0 0% 100%;
 
   --muted: 138 22% 96%;
   --muted-foreground: 144 14% 31%;
 
   --accent: 138 35% 92%;
-  --accent-foreground: 140 95% 15%;
+  --accent-foreground: 141 88% 16%;
 
   --destructive: 0 72% 42%;
   --destructive-foreground: 0 0% 100%;
 
   --border: 138 20% 86%;
   --input: 138 20% 86%;
-  --ring: 140 95% 15%;
+  --ring: 141 88% 16%;
 
   /* Chart palette */
-  --chart-1: 140 95% 15%;
-  --chart-2: 38 59% 53%;
-  --chart-3: 140 65% 28%;
+  --chart-1: 141 88% 16%;
+  --chart-2: 38 60% 53%;
+  --chart-3: 141 65% 28%;
   --chart-4: 38 72% 62%;
   --chart-5: 144 14% 31%;
 
   /* shadcn sidebar variables */
-  --sidebar: 140 91% 9%;
+  --sidebar: 141 84% 11%;
   --sidebar-foreground: 138 28% 87%;
-  --sidebar-primary: 140 95% 15%;
+  --sidebar-primary: 141 88% 16%;
   --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 38 59% 53%;
+  --sidebar-accent: 38 60% 53%;
   --sidebar-accent-foreground: 0 0% 100%;
-  --sidebar-border: 140 72% 16%;
-  --sidebar-ring: 38 59% 53%;
+  --sidebar-border: 141 72% 16%;
+  --sidebar-ring: 38 60% 53%;
 }
 
 
@@ -154,7 +154,7 @@
   }
 
   html {
-    font-family: var(--font-brand);
+    font-family: 'Poppins', 'Segoe UI', Arial, sans-serif;
     scroll-behavior: smooth;
     max-width: 100%;
     overflow-x: hidden;
